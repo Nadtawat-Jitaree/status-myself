@@ -38,6 +38,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import NoteContentRenderer from "@/components/NoteContentRenderer";
+import { getSubscriptionInfo } from "@/lib/subscription";
+import Link from "next/link";
 
 const mockCategories = [
   {
@@ -116,7 +118,10 @@ const paginatedNotes = filteredNotes.slice(
 
 const totalPages = Math.ceil(filteredNotes.length / ITEMS_PER_PAGE);
 
-export default function Home() {
+export default async function Home() {
+  const subscription = await getSubscriptionInfo();
+  const startHref = subscription?.isPremium ? "/system/dashboard" : "/board";
+
   return (
     <main className="min-h-screen w-full bg-white text-black overflow-hidden">
       <div className="fixed inset-0 -z-10 pointer-events-none">
@@ -157,7 +162,7 @@ export default function Home() {
                 <InstallPWAButton />
                 <DownloadAPKButton />
 
-                <a href="/system/dashboard">
+                <Link href={startHref}>
                   <Button
                     className="
                       inline-flex items-center justify-center
@@ -171,7 +176,7 @@ export default function Home() {
                   >
                     เริ่มต้นใช้งาน
                   </Button>
-                </a>
+                </Link>
               </div>
 
               <div className="mt-8 flex flex-wrap gap-3">
