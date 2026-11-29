@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { X, SquareKanban, Lock, Crown, ChevronRight } from "lucide-react";
+import { X, SquareKanban, Lock, Crown, ChevronRight, ListChecks } from "lucide-react";
 import Swal from "sweetalert2";
 import { getUserSubscriptionAction } from "@/app/actions/subscription";
 import type { SubscriptionInfo } from "@/lib/subscription-types";
@@ -101,6 +101,15 @@ export default function NoteTypeModal({
       textColor: "group-hover:text-indigo-600 dark:group-hover:text-indigo-400",
       glowBg: "from-indigo-500/10 to-transparent",
     },
+    {
+      title: "ภารกิจรายวัน",
+      href: "/system/daily-quests",
+      image: null,
+      hoverBorder: "hover:border-teal-400 hover:shadow-teal-500/15",
+      hoverBg: "hover:bg-teal-50/50 dark:hover:bg-teal-950/20",
+      textColor: "group-hover:text-teal-600 dark:group-hover:text-teal-400",
+      glowBg: "from-teal-500/10 to-transparent",
+    },
   ];
 
   const handleItemClick = async (
@@ -190,7 +199,7 @@ export default function NoteTypeModal({
         </div>
 
         {/* Card Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3.5 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 sm:gap-4">
           {workspaceItems.map((item, index) => {
             const isLastOdd =
               index === workspaceItems.length - 1 &&
@@ -223,15 +232,21 @@ export default function NoteTypeModal({
 
                 {/* โลโก้เด่นชัด */}
                 <div className="relative flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center transition-transform duration-200 group-hover:scale-105">
-                  <Image
-                    src={item.image}
-                    alt={item.title}
-                    width={80}
-                    height={80}
-                    className="object-contain drop-shadow-md select-none"
-                    unoptimized
-                    priority
-                  />
+                  {item.image ? (
+                    <Image
+                      src={item.image}
+                      alt={item.title}
+                      width={80}
+                      height={80}
+                      className="object-contain drop-shadow-md select-none"
+                      unoptimized
+                      priority
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-500 to-emerald-500 text-white shadow-md">
+                      <ListChecks className="w-8 h-8" />
+                    </div>
+                  )}
                 </div>
 
                 {/* ชื่อพื้นที่ทำงาน */}

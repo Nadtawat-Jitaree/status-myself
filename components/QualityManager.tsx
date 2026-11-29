@@ -28,6 +28,7 @@ import {
   Radio,
   BarChart2,
   Download,
+  ListChecks,
 } from "lucide-react";
 import Swal from "sweetalert2";
 import {
@@ -691,12 +692,16 @@ export function QualityManager({
                         <div className="flex items-center gap-1.5 text-foreground">
                           {tx.source === "task" ? (
                             <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
+                          ) : tx.source === "daily_mission" ? (
+                            <ListChecks className="w-3.5 h-3.5 text-teal-500 flex-shrink-0" />
                           ) : (
                             <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                           )}
                           <span className="truncate max-w-xs block">
                             {tx.source === "task"
                               ? `${tx.task_title || "งานในโปรเจกต์"}${tx.project_name ? ` (${tx.project_name})` : ""}`
+                              : tx.source === "daily_mission"
+                              ? `ภารกิจรายวัน: ${tx.daily_mission_title || "ภารกิจ"}`
                               : tx.note_title || "โน้ตทั่วไป"}
                           </span>
                         </div>

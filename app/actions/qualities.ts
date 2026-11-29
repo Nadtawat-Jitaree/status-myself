@@ -24,9 +24,12 @@ export interface QualityTransaction {
   note_id?: string | null;
   task_id?: string | null;
   project_id?: string | null;
+  daily_mission_id?: string | null;
   note_title?: string | null;
   task_title?: string | null;
   project_name?: string | null;
+  daily_mission_title?: string | null;
+  completion_date?: string | null;
   quality_name?: string | null;
   quality_icon?: string | null;
   points_delta: number;

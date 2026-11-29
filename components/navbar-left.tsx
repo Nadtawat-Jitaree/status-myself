@@ -31,7 +31,8 @@ export function NavbarLeft() {
     pathname.startsWith("/system/notes") ||
     pathname.startsWith("/system/projects") ||
     pathname.startsWith("/system/calendar") ||
-    pathname.startsWith("/system/qualities");
+    pathname.startsWith("/system/qualities") ||
+    pathname.startsWith("/system/daily-quests");
 
   return (
     <div className="flex items-center justify-between md:justify-start w-full md:w-auto gap-2 sm:gap-3">
