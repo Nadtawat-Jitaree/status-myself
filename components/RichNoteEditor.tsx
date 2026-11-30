@@ -28,23 +28,100 @@ interface RichNoteEditorProps {
   placeholder?: string;
 }
 
+const ALLOWED_EDITOR_TAGS = new Set([
+  "a", "b", "blockquote", "br", "code", "del", "div", "em", "h1", "h2",
+  "h3", "h4", "h5", "h6", "hr", "i", "img", "input", "li", "ol", "p",
+  "pre", "s", "span", "strike", "strong", "u", "ul",
+]);
+
+function isSafeWebUrl(value: string): boolean {
+  try {
+    const url = new URL(value, window.location.origin);
+    return url.protocol === "http:" || url.protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function sanitizeEditorHtml(html: string): string {
+  const template = document.createElement("template");
+  template.innerHTML = html;
+
+  const cleanNode = (node: Node) => {
+    Array.from(node.childNodes).forEach((child) => {
+      if (child.nodeType !== Node.ELEMENT_NODE) {
+        if (child.nodeType !== Node.TEXT_NODE) child.remove();
+        return;
+      }
+
+      const element = child as HTMLElement;
+      const tag = element.tagName.toLowerCase();
+      if (!ALLOWED_EDITOR_TAGS.has(tag)) {
+        if (["script", "style", "iframe", "object", "embed", "svg", "math"].includes(tag)) {
+          element.remove();
+        } else {
+          cleanNode(element);
+          element.replaceWith(...Array.from(element.childNodes));
+        }
+        return;
+      }
+
+      cleanNode(element);
+      Array.from(element.attributes).forEach((attribute) => {
+        const name = attribute.name.toLowerCase();
+        const value = attribute.value;
+        const safeStyle = name === "style" && Array.from(element.style).every((property) => {
+          const propertyValue = element.style.getPropertyValue(property).trim();
+          return (
+            ["font-size", "color", "background-color"].includes(property) &&
+            !/url\s*\(|expression\s*\(|[<>]/i.test(propertyValue)
+          );
+        });
+        const allowed =
+          (name === "class" && /^(note-|text-|list-|border-|bg-|my-|pl-|rounded|flex|items-|gap-|leading-|overflow-|max-|object-|inline|w-|h-|mt-|accent-|cursor-|shrink-|opacity-|line-through|font-|p-)/.test(value)) ||
+          (name === "style" && safeStyle) ||
+          (name === "data-checked" && tag === "div" && /^(true|false)$/.test(value)) ||
+          (name === "data-language" && tag === "pre" && /^[\w+-]{0,32}$/.test(value)) ||
+          (name === "type" && tag === "input" && value === "checkbox") ||
+          (name === "checked" && tag === "input") ||
+          (name === "alt" && tag === "img") ||
+          ((name === "src" && tag === "img") || (name === "href" && tag === "a")) && isSafeWebUrl(value);
+        if (!allowed) element.removeAttribute(attribute.name);
+      });
+
+      if (tag === "input" && element.getAttribute("type") !== "checkbox") element.remove();
+      if (tag === "img" && !element.hasAttribute("src")) element.remove();
+    });
+  };
+
+  cleanNode(template.content);
+  return template.innerHTML;
+}
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 /**
  * Converts Markdown string to HTML for the contenteditable area
  */
 function markdownToHtml(md: string): string {
   if (!md) return "";
 
-  // Strip empty spans from incoming content to prevent empty phantom tags
   const sanitized = md.replace(/<span[^>]*>\s*<\/span>/gi, "").trim();
   if (!sanitized) return "";
 
+  if (/<(?:blockquote|div|h[1-6]|hr|li|ol|p|pre|ul)\b/i.test(sanitized)) {
+    return sanitizeEditorHtml(sanitized);
+  }
+
   // Convert fenced code blocks before normal Markdown line parsing.
   if (/```/.test(sanitized)) {
-    const escapeHtml = (text: string) =>
-      text
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;");
     const parts: string[] = [];
     const lines = sanitized.split("\n");
 
@@ -63,7 +140,6 @@ function markdownToHtml(md: string): string {
         );
         continue;
       }
-
       const line = lines[i];
       const checkMatch = line.match(/^(\s*(?:[-*]\s*)?\[)([ xX])\]\s*(.*)$/);
       if (checkMatch) {
@@ -72,6 +148,10 @@ function markdownToHtml(md: string): string {
         parts.push(`<div class="note-check-item flex items-start gap-2 my-1" data-checked="${isChecked}"><input type="checkbox" ${isChecked ? "checked" : ""} class="note-checkbox mt-1 w-4 h-4 rounded accent-primary cursor-pointer shrink-0" /><span class="note-check-text flex-1 leading-relaxed ${isChecked ? "line-through opacity-70" : ""}">${text || "<br>"}</span></div>`);
       } else if (/^###\s+/.test(line)) {
         parts.push(`<h3 class="text-base font-bold my-1 text-foreground">${parseInlineMdToHtml(line.slice(4)) || "<br>"}</h3>`);
+      } else if (/^#{4,6}\s+/.test(line)) {
+        const match = line.match(/^(#{4,6})\s+(.*)$/);
+        const level = match?.[1].length || 4;
+        parts.push(`<h${level} class="text-base font-bold my-1 text-foreground">${parseInlineMdToHtml(match?.[2] || "") || "<br>"}</h${level}>`);
       } else if (/^##\s+/.test(line)) {
         parts.push(`<h2 class="text-lg font-bold my-1 text-foreground">${parseInlineMdToHtml(line.slice(3)) || "<br>"}</h2>`);
       } else if (/^#\s+/.test(line)) {
@@ -80,12 +160,10 @@ function markdownToHtml(md: string): string {
         parts.push(`<blockquote class="border-l-4 border-primary/60 bg-muted/30 pl-3 py-1 my-1.5 rounded-r text-muted-foreground italic">${parseInlineMdToHtml(line.replace(/^>\s*/, "")) || "<br>"}</blockquote>`);
       } else if (/^(\s*[-*_]\s*){3,}$/.test(line)) {
         parts.push(`<hr class="border-t border-border/70 my-2" />`);
-      } else if (/^(\s*)(\d+)[.)]\s+/.test(line)) {
-        const match = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
-        parts.push(`<ol class="list-decimal pl-5 my-0.5"><li>${parseInlineMdToHtml(match?.[3] || "") || "<br>"}</li></ol>`);
-      } else if (/^(\s*)[•\-*]\s+/.test(line)) {
-        const match = line.match(/^(\s*)[•\-*]\s+(.*)$/);
-        parts.push(`<ul class="list-disc pl-5 my-0.5"><li>${parseInlineMdToHtml(match?.[2] || "") || "<br>"}</li></ul>`);
+      } else if (/^([ \t]*)(?:[-*•]\s+|\d+[.)]\s+)/.test(line)) {
+        const list = parseListAt(lines, i);
+        parts.push(list.html);
+        i = list.nextIndex - 1;
       } else if (line.trim()) {
         parts.push(`<p class="my-0.5 leading-relaxed">${parseInlineMdToHtml(line)}</p>`);
       } else {
@@ -94,11 +172,6 @@ function markdownToHtml(md: string): string {
     }
 
     return parts.join("");
-  }
-
-  // If it already looks like full HTML document structure with our custom checklist or tags, return sanitized
-  if (/<(div|p|h[1-6]|ul|ol|blockquote|hr)\b[^>]*>/i.test(sanitized)) {
-    return sanitized;
   }
 
   const lines = sanitized.split("\n");
@@ -127,6 +200,12 @@ function markdownToHtml(md: string): string {
       htmlParts.push(
         `<h3 class="text-base font-bold my-1 text-foreground">${parseInlineMdToHtml(h3Match[1]) || "<br>"}</h3>`,
       );
+      continue;
+    }
+    const h4to6Match = line.match(/^(#{4,6})\s+(.*)$/);
+    if (h4to6Match) {
+      const level = h4to6Match[1].length;
+      htmlParts.push(`<h${level} class="text-base font-bold my-1 text-foreground">${parseInlineMdToHtml(h4to6Match[2]) || "<br>"}</h${level}>`);
       continue;
     }
     const h2Match = line.match(/^##\s+(.*)$/);
@@ -159,43 +238,10 @@ function markdownToHtml(md: string): string {
       continue;
     }
 
-    // Numbered list item: 1. text
-    const numMatch = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
-    if (numMatch) {
-      const lis: string[] = [];
-      lis.push(`<li>${parseInlineMdToHtml(numMatch[3]) || "<br>"}</li>`);
-      while (i + 1 < lines.length) {
-        const nextLine = lines[i + 1];
-        const nextNum = nextLine.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
-        if (nextNum) {
-          lis.push(`<li>${parseInlineMdToHtml(nextNum[3]) || "<br>"}</li>`);
-          i++;
-        } else {
-          break;
-        }
-      }
-      htmlParts.push(`<ol class="list-decimal pl-5 my-0.5">${lis.join("")}</ol>`);
-      continue;
-    }
-
-    // Bullet item
-    const bulletMatch = line.match(/^(\s*)[•\-\*]\s+(.*)$/);
-    if (bulletMatch) {
-      const lis: string[] = [];
-      lis.push(`<li>${parseInlineMdToHtml(bulletMatch[2]) || "<br>"}</li>`);
-      while (i + 1 < lines.length) {
-        const nextLine = lines[i + 1];
-        const nextCheck = nextLine.match(/^(\s*(?:[-*]\s*)?\[)([ xX])\]\s*(.*)$/);
-        if (nextCheck) break;
-        const nextBullet = nextLine.match(/^(\s*)[•\-\*]\s+(.*)$/);
-        if (nextBullet) {
-          lis.push(`<li>${parseInlineMdToHtml(nextBullet[2]) || "<br>"}</li>`);
-          i++;
-        } else {
-          break;
-        }
-      }
-      htmlParts.push(`<ul class="list-disc pl-5 my-0.5">${lis.join("")}</ul>`);
+    if (/^([ \t]*)(?:[-*•]\s+|\d+[.)]\s+)/.test(line)) {
+      const list = parseListAt(lines, i);
+      htmlParts.push(list.html);
+      i = list.nextIndex - 1;
       continue;
     }
 
@@ -215,16 +261,102 @@ function markdownToHtml(md: string): string {
 
 function parseInlineMdToHtml(text: string): string {
   if (!text) return "";
-  // Images: ![alt](url)
-  let out = text.replace(
-    /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<img src="$2" alt="$1" class="rounded max-h-56 object-contain border border-border/50 my-1 inline-block" />',
+  const inlineHtml: string[] = [];
+  const inlineTokenized = text.replace(
+    /<(span|strong|b|em|i|del|s|strike|code|a)\b[^>]*>[\s\S]*?<\/\1>/gi,
+    (fragment) => {
+      const token = `NOTEHTML${inlineHtml.length}TOKEN`;
+      inlineHtml.push(sanitizeEditorHtml(fragment));
+      return token;
+    },
   );
+  const imageTokens: string[] = [];
+  const linkTokens: string[] = [];
+  const codeTokens: string[] = [];
+  let out = escapeHtml(inlineTokenized).replace(/!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g, (_match, alt: string, url: string) => {
+    const safeUrl = url.replace(/&amp;/g, "&");
+    if (!isSafeWebUrl(safeUrl)) return escapeHtml(_match);
+    const token = `NOTEIMAGE${imageTokens.length}TOKEN`;
+    imageTokens.push(
+      `<img src="${escapeHtml(safeUrl)}" alt="${alt}" class="rounded max-h-56 object-contain border border-border/50 my-1 inline-block" />`,
+    );
+    return token;
+  });
+  out = out.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, (match, label: string, escapedUrl: string) => {
+    const url = escapedUrl.replace(/&amp;/g, "&");
+    if (!isSafeWebUrl(url)) return match;
+    const token = `NOTELINK${linkTokens.length}TOKEN`;
+    linkTokens.push(`<a href="${escapeHtml(url)}">${label}</a>`);
+    return token;
+  });
+  out = out.replace(/`([^`]+)`/g, (_match, code: string) => {
+    const token = `NOTECODE${codeTokens.length}TOKEN`;
+    codeTokens.push(`<code>${code}</code>`);
+    return token;
+  });
   out = out.replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>");
   out = out.replace(/__(.+?)__/g, "<strong>$1</strong>");
   out = out.replace(/~~(.+?)~~/g, "<del>$1</del>");
   out = out.replace(/\*([^*]+?)\*/g, "<em>$1</em>");
+  imageTokens.forEach((image, index) => {
+    out = out.replace(`NOTEIMAGE${index}TOKEN`, image);
+  });
+  linkTokens.forEach((link, index) => {
+    out = out.replace(`NOTELINK${index}TOKEN`, link);
+  });
+  codeTokens.forEach((code, index) => {
+    out = out.replace(`NOTECODE${index}TOKEN`, code);
+  });
+  inlineHtml.forEach((fragment, index) => {
+    out = out.replace(`NOTEHTML${index}TOKEN`, fragment);
+  });
   return out;
+}
+
+function parseListAt(lines: string[], start: number): { html: string; nextIndex: number } {
+  const first = lines[start].match(/^([ \t]*)(?:[-*•]\s+|(\d+)[.)]\s+)(.*)$/);
+  if (!first) return { html: "", nextIndex: start };
+
+  const indentation = (first[1] || "").replace(/\t/g, "  ").length;
+  const ordered = Boolean(first[2]);
+  const tag = ordered ? "ol" : "ul";
+  const className = ordered ? "list-decimal pl-5 my-0.5" : "list-disc pl-5 my-0.5";
+  const parsedStart = Number(first[2]);
+  const startNumber = Number.isSafeInteger(parsedStart) && parsedStart > 0 ? parsedStart : 1;
+  const startAttribute = ordered && startNumber > 1 ? ` start="${startNumber}"` : "";
+  const items: string[] = [];
+  let index = start;
+
+  while (index < lines.length) {
+    const match = lines[index].match(/^([ \t]*)(?:[-*•]\s+|(\d+)[.)]\s+)(.*)$/);
+    if (!match) break;
+    const currentIndent = (match[1] || "").replace(/\t/g, "  ").length;
+    if (currentIndent < indentation || (currentIndent === indentation && Boolean(match[2]) !== ordered)) break;
+    if (currentIndent > indentation) {
+      if (!items.length) break;
+      const nested = parseListAt(lines, index);
+      if (nested.nextIndex === index) break;
+      items[items.length - 1] = items[items.length - 1].replace(/<\/li>$/, `${nested.html}</li>`);
+      index = nested.nextIndex;
+      continue;
+    }
+
+    items.push(`<li>${parseInlineMdToHtml(match[3]) || "<br>"}</li>`);
+    index++;
+    while (index < lines.length) {
+      const next = lines[index].match(/^([ \t]*)(?:[-*•]\s+|(\d+)[.)]\s+)(.*)$/);
+      if (!next || (next[1] || "").replace(/\t/g, "  ").length <= indentation) break;
+      const nested = parseListAt(lines, index);
+      if (nested.nextIndex === index) break;
+      items[items.length - 1] = items[items.length - 1].replace(/<\/li>$/, `${nested.html}</li>`);
+      index = nested.nextIndex;
+    }
+  }
+
+  return {
+    html: `<${tag} class="${className}"${startAttribute}>${items.join("")}</${tag}>`,
+    nextIndex: index,
+  };
 }
 
 /**
@@ -270,6 +402,9 @@ function htmlToMarkdown(html: string): string {
     if (tagName === "h1") return `# ${processInline(el).trim()}`;
     if (tagName === "h2") return `## ${processInline(el).trim()}`;
     if (tagName === "h3") return `### ${processInline(el).trim()}`;
+    if (tagName === "h4") return `#### ${processInline(el).trim()}`;
+    if (tagName === "h5") return `##### ${processInline(el).trim()}`;
+    if (tagName === "h6") return `###### ${processInline(el).trim()}`;
 
     // Blockquote
     if (tagName === "blockquote") {
@@ -280,8 +415,8 @@ function htmlToMarkdown(html: string): string {
     if (tagName === "pre") {
       const code = el.querySelector("code") || el;
       const text = code.textContent || "";
-      if (!text.trim()) return "";
-      return `\`\`\`\n${text.replace(/\n$/, "")}\n\`\`\``;
+      const language = (el.getAttribute("data-language") || "").replace(/[^\w+-]/g, "");
+      return `\`\`\`${language}\n${text.replace(/\n$/, "")}\n\`\`\``;
     }
 
     // Divider
@@ -291,19 +426,13 @@ function htmlToMarkdown(html: string): string {
 
     // Numbered Lists
     if (tagName === "ol") {
-      const items = Array.from(el.querySelectorAll(":scope > li"));
-      items.forEach((li, idx) => {
-        lines.push(`${idx + 1}. ${processInline(li).trim()}`);
-      });
+      processList(el as HTMLOListElement, 0);
       return undefined;
     }
 
     // Bullet Lists
     if (tagName === "ul") {
-      const items = Array.from(el.querySelectorAll(":scope > li"));
-      items.forEach((li) => {
-        lines.push(`• ${processInline(li).trim()}`);
-      });
+      processList(el as HTMLUListElement, 0);
       return undefined;
     }
     if (tagName === "li") {
@@ -316,6 +445,23 @@ function htmlToMarkdown(html: string): string {
     }
 
     return processInline(el);
+  }
+
+  function processList(list: HTMLOListElement | HTMLUListElement, depth: number) {
+    const parsedStart = Number(list.getAttribute("start"));
+    let number = Number.isSafeInteger(parsedStart) && parsedStart > 0 ? parsedStart : 1;
+    Array.from(list.children).forEach((item) => {
+      if (item.tagName.toLowerCase() !== "li") return;
+      const li = item as HTMLLIElement;
+      const ownNumber = Number(li.getAttribute("value"));
+      if (list.tagName.toLowerCase() === "ol" && Number.isSafeInteger(ownNumber) && ownNumber > 0) number = ownNumber;
+      const marker = list.tagName.toLowerCase() === "ol" ? `${number++}.` : "•";
+      lines.push(`${"  ".repeat(depth)}${marker} ${processInline(li).trim()}`);
+
+      Array.from(li.querySelectorAll("ul, ol"))
+        .filter((nested) => nested.closest("li") === li)
+        .forEach((nested) => processList(nested as HTMLOListElement | HTMLUListElement, depth + 1));
+    });
   }
 
   function processInline(el: Element): string {
@@ -337,9 +483,18 @@ function htmlToMarkdown(html: string): string {
           const img = childEl as HTMLImageElement;
           const src = img.getAttribute("src") || "";
           const alt = img.getAttribute("alt") || "";
-          if (src) {
+          if (src && isSafeWebUrl(src)) {
             result += `![${alt}](${src})`;
           }
+          return;
+        }
+
+        if (tag === "ul" || tag === "ol") return;
+
+        if (tag === "a") {
+          const href = childEl.getAttribute("href") || "";
+          const inner = processInline(childEl);
+          result += isSafeWebUrl(href) && inner.trim() ? `[${inner}](${href})` : inner;
           return;
         }
 
@@ -426,6 +581,35 @@ function placeCaretAtEnd(el: HTMLElement) {
   }
   selection.removeAllRanges();
   selection.addRange(range);
+}
+
+function placeCaretAtStart(el: HTMLElement) {
+  const selection = window.getSelection();
+  if (!selection) return;
+  const range = document.createRange();
+  range.selectNodeContents(el);
+  range.collapse(true);
+  selection.removeAllRanges();
+  selection.addRange(range);
+}
+
+function splitEditableContent(container: HTMLElement, range: Range): DocumentFragment | null {
+  if (!container.contains(range.startContainer) || !container.contains(range.endContainer)) return null;
+
+  const beforeRange = document.createRange();
+  beforeRange.selectNodeContents(container);
+  beforeRange.setEnd(range.startContainer, range.startOffset);
+
+  const afterRange = document.createRange();
+  afterRange.selectNodeContents(container);
+  afterRange.setStart(range.endContainer, range.endOffset);
+
+  const before = beforeRange.cloneContents();
+  const after = afterRange.cloneContents();
+  container.replaceChildren(...Array.from(before.childNodes));
+  if (!container.hasChildNodes()) container.appendChild(document.createElement("br"));
+  if (!after.hasChildNodes()) after.appendChild(document.createElement("br"));
+  return after;
 }
 
 function createChecklistItem(contentHtml: string, isChecked: boolean = false): HTMLElement {
@@ -922,6 +1106,20 @@ export default function RichNoteEditor({
     if (node.nodeType === Node.TEXT_NODE) node = node.parentNode;
     if (!editor.contains(node)) return;
 
+    // Convert an existing bullet list instead of accidentally toggling its item out.
+    const activeLi = (node as HTMLElement)?.closest("li") as HTMLElement | null;
+    const activeList = activeLi?.parentElement;
+    if (activeLi && editor.contains(activeLi) && activeList?.tagName.toLowerCase() === "ul") {
+      const orderedList = document.createElement("ol");
+      orderedList.className = "list-decimal pl-5 my-0.5";
+      while (activeList.firstChild) orderedList.appendChild(activeList.firstChild);
+      activeList.replaceWith(orderedList);
+      placeCaretAtEnd(activeLi);
+      updateActiveFormats();
+      triggerChange();
+      return;
+    }
+
     // Check if inside ol > li
     const olLi = (node as HTMLElement)?.closest("ol > li") as HTMLElement | null;
     if (olLi && editor.contains(olLi)) {
@@ -1147,6 +1345,10 @@ export default function RichNoteEditor({
     if (disabled) return;
     const url = window.prompt("กรุณาวาง URL ของรูปภาพ (เช่น https://example.com/image.png):");
     if (!url || !url.trim()) return;
+    if (!isSafeWebUrl(url.trim())) {
+      window.alert("กรุณาใช้ URL รูปภาพที่ขึ้นต้นด้วย http:// หรือ https://");
+      return;
+    }
 
     const editor = editorRef.current;
     if (!editor) return;
@@ -1160,14 +1362,18 @@ export default function RichNoteEditor({
     const selection = window.getSelection();
     if (selection && selection.rangeCount > 0) {
       const range = selection.getRangeAt(0);
-      range.deleteContents();
-      range.insertNode(img);
+      if (editor.contains(range.commonAncestorContainer)) {
+        range.deleteContents();
+        range.insertNode(img);
 
-      const p = document.createElement("p");
-      p.className = "my-0.5 leading-relaxed";
-      p.innerHTML = "<br>";
-      img.after(p);
-      placeCaretAtEnd(p);
+        const p = document.createElement("p");
+        p.className = "my-0.5 leading-relaxed";
+        p.innerHTML = "<br>";
+        img.after(p);
+        placeCaretAtEnd(p);
+      } else {
+        editor.appendChild(img);
+      }
     } else {
       editor.appendChild(img);
     }
@@ -1194,12 +1400,23 @@ export default function RichNoteEditor({
     // Check if currently inside a list item
     const li = (node as HTMLElement)?.closest("li") as HTMLElement | null;
     if (li && editor.contains(li)) {
+      const parentList = li.parentElement;
+      if (parentList?.tagName.toLowerCase() === "ol") {
+        const bulletList = document.createElement("ul");
+        bulletList.className = "list-disc pl-5 my-0.5";
+        while (parentList.firstChild) bulletList.appendChild(parentList.firstChild);
+        parentList.replaceWith(bulletList);
+        placeCaretAtEnd(li);
+        updateActiveFormats();
+        triggerChange();
+        return;
+      }
+
       // Toggle OFF: convert list item back to normal paragraph
       const p = document.createElement("p");
       p.className = "my-0.5 leading-relaxed";
       p.innerHTML = li.innerHTML || "<br>";
 
-      const parentList = li.parentElement;
       if (parentList) {
         const lis = Array.from(parentList.children);
         const liIndex = lis.indexOf(li);
@@ -1469,6 +1686,10 @@ export default function RichNoteEditor({
   // Handle clicking checkbox directly inside the editor
   const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
     const target = e.target as HTMLElement;
+    if (target.closest("a")) {
+      e.preventDefault();
+      return;
+    }
     if (target && target.tagName === "INPUT" && (target as HTMLInputElement).type === "checkbox") {
       const input = target as HTMLInputElement;
       const checkItem = input.closest(".note-check-item") as HTMLElement | null;
@@ -1479,7 +1700,7 @@ export default function RichNoteEditor({
         } else {
           input.removeAttribute("checked");
         }
-        const textSpan = checkItem.querySelector(".note-check-text");
+        const textSpan = checkItem.querySelector(".note-check-text") as HTMLElement | null;
         if (textSpan) {
           if (input.checked) {
             textSpan.classList.add("line-through", "opacity-70");
@@ -1491,6 +1712,40 @@ export default function RichNoteEditor({
         triggerChange();
       }
     }
+  };
+
+  const handlePaste = (e: React.ClipboardEvent<HTMLDivElement>) => {
+    if (disabled) return;
+    const editor = editorRef.current;
+    const selection = window.getSelection();
+    if (!editor || !selection || selection.rangeCount === 0) return;
+
+    e.preventDefault();
+    const clipboard = e.clipboardData;
+    const clipboardHtml = clipboard.getData("text/html");
+    const plainText = clipboard.getData("text/plain");
+    const html = clipboardHtml
+      ? sanitizeEditorHtml(clipboardHtml)
+      : sanitizeEditorHtml(markdownToHtml(plainText));
+    const template = document.createElement("template");
+    template.innerHTML = html || escapeHtml(plainText).replace(/\r?\n/g, "<br>");
+    const fragment = template.content;
+    if (!fragment.hasChildNodes()) return;
+
+    const range = selection.getRangeAt(0);
+    if (!editor.contains(range.commonAncestorContainer)) return;
+    range.deleteContents();
+    const lastInsertedNode = fragment.lastChild;
+    range.insertNode(fragment);
+    if (lastInsertedNode) {
+      range.setStartAfter(lastInsertedNode);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+
+    updateActiveFormats();
+    triggerChange();
   };
 
   // Keyboard navigation & Enter key handling
@@ -1531,12 +1786,13 @@ export default function RichNoteEditor({
       // 1. Enter in Checklist item
       const checkItem = (node as HTMLElement)?.closest(".note-check-item") as HTMLElement | null;
       if (checkItem && editorRef.current.contains(checkItem)) {
-        e.preventDefault();
-        const textSpan = checkItem.querySelector(".note-check-text");
-        const textContent = textSpan?.textContent?.trim() || "";
+        const textSpan = checkItem.querySelector(".note-check-text") as HTMLElement | null;
+        if (!textSpan || !textSpan.contains(range.startContainer) || !textSpan.contains(range.endContainer)) return;
+        const hasContent = Boolean(textSpan.textContent?.trim() || textSpan.querySelector("img"));
 
         // If checklist item is empty, pressing Enter turns it into a normal paragraph
-        if (!textContent) {
+        if (!hasContent) {
+          e.preventDefault();
           const p = document.createElement("p");
           p.className = "my-0.5 leading-relaxed";
           p.innerHTML = "<br>";
@@ -1547,11 +1803,14 @@ export default function RichNoteEditor({
           return;
         }
 
-        // Has text: insert new checklist item below
+        e.preventDefault();
+        const rightContent = splitEditableContent(textSpan, range);
+        if (!rightContent) return;
         const newItem = createChecklistItem("<br>", false);
         checkItem.after(newItem);
         const newText = newItem.querySelector(".note-check-text") as HTMLElement | null;
-        placeCaretAtEnd(newText || newItem);
+        newText?.replaceChildren(...Array.from(rightContent.childNodes));
+        placeCaretAtStart(newText || newItem);
         updateActiveFormats();
         triggerChange();
         return;
@@ -1560,10 +1819,11 @@ export default function RichNoteEditor({
       // 2. Enter in List item (li)
       const li = (node as HTMLElement)?.closest("li") as HTMLElement | null;
       if (li && editorRef.current.contains(li)) {
-        const textContent = li.textContent?.trim() || "";
+        if (!li.contains(range.startContainer) || !li.contains(range.endContainer)) return;
+        const hasContent = Boolean(li.textContent?.trim() || li.querySelector("img"));
 
         // If list item is empty, pressing Enter exits the list into a normal paragraph
-        if (!textContent) {
+        if (!hasContent) {
           e.preventDefault();
           const parentList = li.parentElement;
           const p = document.createElement("p");
@@ -1586,12 +1846,13 @@ export default function RichNoteEditor({
           return;
         }
 
-        // If list item has text, create a new li below
         e.preventDefault();
+        const rightContent = splitEditableContent(li, range);
+        if (!rightContent) return;
         const newLi = document.createElement("li");
-        newLi.innerHTML = "<br>";
+        newLi.replaceChildren(...Array.from(rightContent.childNodes));
         li.after(newLi);
-        placeCaretAtEnd(newLi);
+        placeCaretAtStart(newLi);
         updateActiveFormats();
         triggerChange();
         return;
@@ -1636,7 +1897,12 @@ export default function RichNoteEditor({
     <div className={cn("grid gap-2", className)}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <label className="text-sm font-medium text-foreground">รายละเอียด (Content)</label>
-        <div className="flex flex-wrap items-center gap-1 bg-muted/60 p-1 rounded-lg border text-xs">
+        <div
+          className="flex flex-wrap items-center gap-1 bg-muted/60 p-1 rounded-lg border text-xs"
+          onMouseDown={(e) => {
+            if (e.target instanceof Element && e.target.closest("button")) e.preventDefault();
+          }}
+        >
           {/* Font Size Controls: A- [16px] A+ */}
           <div className="flex items-center gap-1 pr-1.5 border-r border-border/60">
             <button
@@ -2082,6 +2348,7 @@ export default function RichNoteEditor({
           triggerChange();
         }}
         onClick={handleEditorClick}
+        onPaste={handlePaste}
         onKeyUp={updateActiveFormats}
         onMouseUp={updateActiveFormats}
         onKeyDown={handleKeyDown}

@@ -47,7 +47,13 @@ function renderInline(text: string): React.ReactNode {
       const styleObj: Record<string, string> = {};
       styleString.split(";").forEach((pair) => {
         const [k, v] = pair.split(":");
-        if (k && v) {
+        const property = k?.trim().toLowerCase();
+        if (
+          property &&
+          v &&
+          ["font-size", "color", "background-color"].includes(property) &&
+          !/url\s*\(|expression\s*\(|[<>]/i.test(v)
+        ) {
           const camel = k.trim().replace(/-([a-z])/g, (_, g) => g.toUpperCase());
           styleObj[camel] = v.trim();
         }
@@ -257,11 +263,21 @@ function NoteContentRendererComponent({
       renderedLines.push(<h3 key={lineIndex} className={cn("font-semibold text-foreground", isCompact ? "text-sm mt-1 mb-0.5" : "text-base md:text-lg mt-2 mb-1")}>{renderInline(h3Match[1])}</h3>);
       continue;
     }
+    const h4to6Match = line.match(/^(#{4,6})\s+(.*)$/);
+    if (h4to6Match) {
+      const level = h4to6Match[1].length;
+      const className = cn("font-semibold text-foreground", isCompact ? "text-sm mt-1 mb-0.5" : "text-base mt-2 mb-1");
+      const content = renderInline(h4to6Match[2]);
+      if (level === 4) renderedLines.push(<h4 key={lineIndex} className={className}>{content}</h4>);
+      else if (level === 5) renderedLines.push(<h5 key={lineIndex} className={className}>{content}</h5>);
+      else renderedLines.push(<h6 key={lineIndex} className={className}>{content}</h6>);
+      continue;
+    }
 
-    const bulletMatch = line.match(/^(\s*)(?:[-*•])\s+(.*)$/);
+    const bulletMatch = line.match(/^([ \t]*)(?:[-*•])\s+(.*)$/);
     if (bulletMatch) {
       renderedLines.push(
-        <div key={lineIndex} className={cn("flex items-start gap-2 pl-2", isCompact ? "my-0.5" : "my-1")}>
+        <div key={lineIndex} style={{ paddingLeft: `${Math.min(bulletMatch[1].replace(/\t/g, "  ").length, 16) * 0.625}rem` }} className={cn("flex items-start gap-2 pl-2", isCompact ? "my-0.5" : "my-1")}>
           <span className={cn("rounded-full bg-primary/80 shrink-0", isCompact ? "w-1.5 h-1.5 mt-1.5" : "w-1.5 h-1.5 mt-2")} />
           <span className={cn("flex-1 leading-relaxed break-words", isCompact ? "text-sm" : "text-base")}>{renderInline(bulletMatch[2])}</span>
         </div>,
@@ -269,10 +285,10 @@ function NoteContentRendererComponent({
       continue;
     }
 
-    const numberedMatch = line.match(/^(\s*)(\d+)[.)]\s+(.*)$/);
+    const numberedMatch = line.match(/^([ \t]*)(\d+)[.)]\s+(.*)$/);
     if (numberedMatch) {
       renderedLines.push(
-        <div key={lineIndex} className={cn("flex items-start gap-2 pl-2", isCompact ? "my-0.5" : "my-1")}>
+        <div key={lineIndex} style={{ paddingLeft: `${Math.min(numberedMatch[1].replace(/\t/g, "  ").length, 16) * 0.625}rem` }} className={cn("flex items-start gap-2 pl-2", isCompact ? "my-0.5" : "my-1")}>
           <span className={cn("font-semibold text-muted-foreground shrink-0 select-none", isCompact ? "text-xs mt-0.5 min-w-[1rem]" : "text-sm mt-0.5 min-w-[1.2rem]")}>{numberedMatch[2]}.</span>
           <span className={cn("flex-1 leading-relaxed break-words", isCompact ? "text-sm" : "text-base")}>{renderInline(numberedMatch[3])}</span>
         </div>,
