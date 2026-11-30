@@ -1444,7 +1444,11 @@ export default function NotesPage({ noteType, initialData }: Props) {
             สมุดจด PDF (ลายมือ)
           </Button>
           <Button
-            onClick={() => setIsCategoryModalOpen(true)}
+            onClick={() => {
+              setModalFilterYear("all");
+              setModalFilterSemester("all");
+              setIsCategoryModalOpen(true);
+            }}
             variant="outline"
             className="w-full sm:w-auto px-2 sm:px-4"
           >
@@ -2357,6 +2361,8 @@ export default function NotesPage({ noteType, initialData }: Props) {
                 type="button"
                 onClick={() => {
                   setIsFilterModalOpen(false);
+                  setModalFilterYear("all");
+                  setModalFilterSemester("all");
                   setIsCategoryModalOpen(true);
                 }}
                 className="group flex flex-col items-center justify-center p-4 rounded-md border-2 border-dashed border-muted hover:border-primary/60 hover:bg-primary/5 text-muted-foreground hover:text-primary"
@@ -2714,7 +2720,11 @@ export default function NotesPage({ noteType, initialData }: Props) {
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={() => setIsCategoryModalOpen(false)}
+                  onClick={() => {
+                    setModalFilterYear("all");
+                    setModalFilterSemester("all");
+                    setIsCategoryModalOpen(false);
+                  }}
                   className="h-8 w-8 rounded-md"
                 >
                   <svg
@@ -2860,13 +2870,95 @@ export default function NotesPage({ noteType, initialData }: Props) {
                   )}
                 </form>
 
+                {/* ── Filter ชั้นปี / ภาคเรียน (เฉพาะโน้ตมหาวิทยาลัย) ── */}
+                {noteType === "school" && (
+                  <div className="flex flex-col gap-1.5 pt-2 pb-1 border-t border-border/60">
+                    <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
+                      <span className="text-[11px] font-bold text-muted-foreground shrink-0 uppercase tracking-wide">
+                        กรองชั้นปี:
+                      </span>
+                      {[
+                        { id: "all" as const, label: "ทุกชั้นปี" },
+                        { id: 1 as const, label: "ปี 1" },
+                        { id: 2 as const, label: "ปี 2" },
+                        { id: 3 as const, label: "ปี 3" },
+                        { id: 4 as const, label: "ปี 4" },
+                        ...(hasUnassignedYearCats ? [{ id: "none" as const, label: "ไม่ระบุ" }] : []),
+                      ].map((yTab) => (
+                        <button
+                          key={String(yTab.id)}
+                          type="button"
+                          onClick={() => setModalFilterYear(yTab.id)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border shrink-0 transition-colors cursor-pointer ${
+                            modalFilterYear === yTab.id
+                              ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                              : "bg-background text-muted-foreground border-border hover:bg-muted/60"
+                          }`}
+                        >
+                          {yTab.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-thin">
+                      <span className="text-[11px] font-bold text-muted-foreground shrink-0 uppercase tracking-wide">
+                        กรองเทอม:
+                      </span>
+                      {[
+                        { id: "all" as const, label: "ทุกเทอม" },
+                        { id: 1 as const, label: "เทอม 1" },
+                        { id: 2 as const, label: "เทอม 2" },
+                        { id: 3 as const, label: "ฤดูร้อน" },
+                        ...(hasUnassignedSemesterCats ? [{ id: "none" as const, label: "ไม่ระบุ" }] : []),
+                      ].map((sTab) => (
+                        <button
+                          key={String(sTab.id)}
+                          type="button"
+                          onClick={() => setModalFilterSemester(sTab.id)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold border shrink-0 transition-colors cursor-pointer ${
+                            modalFilterSemester === sTab.id
+                              ? "bg-indigo-500 text-white border-indigo-500 shadow-sm"
+                              : "bg-background text-muted-foreground border-border hover:bg-muted/60"
+                          }`}
+                        >
+                          {sTab.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex flex-col gap-2 mt-2 max-h-[300px] overflow-y-auto pr-2">
                   {categories.length === 0 && (
                     <p className="text-center text-muted-foreground text-sm py-4">
                       ยังไม่มีหมวดหมู่
                     </p>
                   )}
-                  {categories.map((cat) => (
+                  {noteType === "school" && categories.length > 0 && categories.filter((c) => {
+                    if (modalFilterYear !== "all") {
+                      if (modalFilterYear === "none") { if (c.year) return false; }
+                      else if (c.year !== modalFilterYear) return false;
+                    }
+                    if (modalFilterSemester !== "all") {
+                      if (modalFilterSemester === "none") { if (c.semester) return false; }
+                      else if (c.semester !== modalFilterSemester) return false;
+                    }
+                    return true;
+                  }).length === 0 && (
+                    <p className="text-center text-xs text-indigo-500 py-2">
+                      ไม่มีหมวดหมู่ในชั้นปี/เทอมที่เลือก
+                    </p>
+                  )}
+                  {(noteType !== "school" ? categories : categories.filter((cat) => {
+                    if (modalFilterYear !== "all") {
+                      if (modalFilterYear === "none") { if (cat.year) return false; }
+                      else if (cat.year !== modalFilterYear) return false;
+                    }
+                    if (modalFilterSemester !== "all") {
+                      if (modalFilterSemester === "none") { if (cat.semester) return false; }
+                      else if (cat.semester !== modalFilterSemester) return false;
+                    }
+                    return true;
+                  })).map((cat) => (
                     <div
                       key={cat.id}
                       className="flex min-w-0 items-center justify-between bg-muted/50 p-2.5 rounded-md group"
