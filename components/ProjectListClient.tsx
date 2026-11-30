@@ -77,7 +77,7 @@ function ProjectPagination({
             disabled={!hasPrevPage || isPending}
             aria-label="หน้าแรก"
             className={cn(
-              "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-150 hidden sm:flex items-center justify-center",
+              "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 hidden sm:flex items-center justify-center",
               !hasPrevPage && "opacity-30 pointer-events-none"
             )}
           >
@@ -91,7 +91,7 @@ function ProjectPagination({
           disabled={!hasPrevPage || isPending}
           aria-label="หน้าก่อนหน้า"
           className={cn(
-            "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-150 flex items-center justify-center",
+            "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 flex items-center justify-center",
             !hasPrevPage && "opacity-30 pointer-events-none"
           )}
         >
@@ -120,7 +120,7 @@ function ProjectPagination({
                 disabled={isActive || isPending}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "min-w-9 h-9 px-2 flex items-center justify-center rounded-md text-xs font-semibold transition-all duration-150",
+                  "min-w-9 h-9 px-2 flex items-center justify-center rounded-md text-xs font-semibold transition-colors duration-150",
                   isActive
                     ? "bg-primary text-primary-foreground shadow-sm scale-105 pointer-events-none"
                     : "bg-background border border-border text-foreground hover:bg-muted/60 hover:border-primary/40 active:scale-95"
@@ -138,7 +138,7 @@ function ProjectPagination({
           disabled={!hasNextPage || isPending}
           aria-label="หน้าถัดไป"
           className={cn(
-            "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-150 flex items-center justify-center",
+            "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 flex items-center justify-center",
             !hasNextPage && "opacity-30 pointer-events-none"
           )}
         >
@@ -152,7 +152,7 @@ function ProjectPagination({
             disabled={!hasNextPage || isPending}
             aria-label="หน้าสุดท้าย"
             className={cn(
-              "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-all duration-150 hidden sm:flex items-center justify-center",
+              "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 hidden sm:flex items-center justify-center",
               !hasNextPage && "opacity-30 pointer-events-none"
             )}
           >
@@ -172,7 +172,7 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
 
   return (
     <Link href={`/system/projects/${project.id}`}>
-      <div className="group bg-card border border-border/60 rounded-2xl p-6 hover:border-primary/50 hover:shadow-md cursor-pointer h-full flex flex-col relative overflow-hidden transition-all duration-200">
+      <div className="group bg-card border border-border/60 rounded-2xl p-6 hover:border-primary/50 hover:shadow-md cursor-pointer h-full flex flex-col relative overflow-hidden transition-[border-color,box-shadow] duration-200">
         {/* Top status indicator strip */}
         <div
           className={cn(
@@ -256,7 +256,7 @@ function ProjectCard({ project }: { project: ProjectSummary }) {
           <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
             <div
               className={cn(
-                "h-full rounded-full transition-all duration-500",
+                "h-full rounded-full transition-[width] duration-500",
                 isCompleted ? "bg-emerald-500" : isEmpty ? "bg-transparent" : "bg-primary"
               )}
               style={{ width: `${progress}%` }}
@@ -353,7 +353,7 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
               value={localSearch}
               onChange={(e) => setLocalSearch(e.target.value)}
               placeholder="ค้นหาโปรเจกต์..."
-              className="w-full h-10 pl-10 pr-9 rounded-xl border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-all"
+              className="w-full h-10 pl-10 pr-9 rounded-xl border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary/50 transition-colors"
             />
             {localSearch && (
               <button
@@ -387,7 +387,7 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
               onClick={() => handleFilterStatus(tab.id)}
               disabled={isPending}
               className={cn(
-                "px-3 py-1.5 rounded-md transition-all duration-150 flex items-center gap-1.5 whitespace-nowrap",
+                "px-3 py-1.5 rounded-md transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap",
                 filterStatus === tab.id
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"

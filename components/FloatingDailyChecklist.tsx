@@ -94,7 +94,7 @@ export function FloatingDailyChecklist() {
         type="button"
         disabled={isPending}
         onClick={() => toggleCompletion(mission.id)}
-        className={`w-full text-left flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-all duration-200 active:scale-[0.99] ${
+        className={`w-full text-left flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors duration-200 active:scale-[0.99] ${
           done
             ? "border-emerald-200/80 bg-emerald-50/75 hover:bg-emerald-50"
             : "border-slate-200/60 bg-slate-50/60 hover:bg-slate-100/70 hover:border-slate-300/70"
@@ -159,10 +159,10 @@ export function FloatingDailyChecklist() {
           variant="outline"
           onClick={toggleExpanded}
           aria-expanded={false}
-          className={`group h-auto rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm backdrop-blur-md transition-all duration-200 hover:shadow-md active:scale-95 ${
+          className={`group h-auto rounded-full border px-3.5 py-2 text-xs font-semibold shadow-sm transition-colors duration-200 active:scale-95 ${
             allCompleted
-              ? "border-emerald-200/90 bg-emerald-50/95 text-emerald-700 hover:bg-emerald-100/80 hover:text-emerald-800"
-              : "border-slate-200/80 bg-white/95 text-slate-700 hover:border-slate-300 hover:bg-white"
+              ? "border-emerald-200/90 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800"
+              : "border-slate-200/80 bg-white text-slate-700 hover:border-slate-300"
           }`}
         >
           {allCompleted ? (
@@ -200,14 +200,14 @@ export function FloatingDailyChecklist() {
       ) : (
         /* ── โหมดขยาย (Expanded Minimal Card) ── */
         <div
-          className="w-[calc(100vw-24px)] max-w-[350px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-md shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200"
+          className="w-[calc(100vw-24px)] max-w-[350px] rounded-2xl border border-slate-200/80 bg-white shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200"
           role="region"
           aria-label="เช็กลิสต์ภารกิจรายวัน"
         >
           {/* แถบ Progress ด้านบนสุด */}
           <div className="h-1 w-full bg-slate-100">
             <div
-              className={`h-full transition-all duration-300 ${
+              className={`h-full transition-[width] duration-300 ${
                 allCompleted || allMainDone ? "bg-emerald-600" : "bg-primary"
               }`}
               style={{ width: `${progressPercent}%` }}

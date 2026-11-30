@@ -2089,7 +2089,7 @@ export default function RichNoteEditor({
                             }
                             setOpenPicker(null);
                           }}
-                          className="absolute rounded-full border-2 border-dashed border-border/70 flex items-center justify-center text-muted-foreground hover:bg-muted text-xs font-bold transition-all hover:scale-110"
+                          className="absolute rounded-full border-2 border-dashed border-border/70 flex items-center justify-center text-muted-foreground hover:bg-muted text-xs font-bold transition-[transform,background-color] hover:scale-110"
                           style={{
                             width: DOT + 8,
                             height: DOT + 8,

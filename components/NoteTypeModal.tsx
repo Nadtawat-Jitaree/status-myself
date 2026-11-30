@@ -60,55 +60,49 @@ export default function NoteTypeModal({
       title: "โน้ตทั่วไป",
       href: "/system/notes/normal",
       image: "/note.webp",
-      hoverBorder: "hover:border-blue-400 hover:shadow-blue-500/15",
+      hoverBorder: "hover:border-blue-400",
       hoverBg: "hover:bg-blue-50/50 dark:hover:bg-blue-950/20",
       textColor: "group-hover:text-blue-600 dark:group-hover:text-blue-400",
-      glowBg: "from-blue-500/10 to-transparent",
     },
     {
       title: "โน้ตมหาวิทยาลัย",
       href: "/system/notes/school",
       image: "/noteschool.webp",
-      hoverBorder: "hover:border-emerald-400 hover:shadow-emerald-500/15",
+      hoverBorder: "hover:border-emerald-400",
       hoverBg: "hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20",
       textColor: "group-hover:text-emerald-600 dark:group-hover:text-emerald-400",
-      glowBg: "from-emerald-500/10 to-transparent",
     },
     {
       title: "โปรเจกต์",
       href: "/system/projects",
       image: "/projects.webp",
-      hoverBorder: "hover:border-purple-400 hover:shadow-purple-500/15",
+      hoverBorder: "hover:border-purple-400",
       hoverBg: "hover:bg-purple-50/50 dark:hover:bg-purple-950/20",
       textColor: "group-hover:text-purple-600 dark:group-hover:text-purple-400",
-      glowBg: "from-purple-500/10 to-transparent",
     },
     {
       title: "ปฏิทิน",
       href: "/system/calendar",
       image: "/calendar.webp",
-      hoverBorder: "hover:border-amber-400 hover:shadow-amber-500/15",
+      hoverBorder: "hover:border-amber-400",
       hoverBg: "hover:bg-amber-50/50 dark:hover:bg-amber-950/20",
       textColor: "group-hover:text-amber-600 dark:group-hover:text-amber-400",
-      glowBg: "from-amber-500/10 to-transparent",
     },
     {
       title: "ทักษะ",
       href: "/system/qualities",
       image: "/skills.png",
-      hoverBorder: "hover:border-indigo-400 hover:shadow-indigo-500/15",
+      hoverBorder: "hover:border-indigo-400",
       hoverBg: "hover:bg-indigo-50/50 dark:hover:bg-indigo-950/20",
       textColor: "group-hover:text-indigo-600 dark:group-hover:text-indigo-400",
-      glowBg: "from-indigo-500/10 to-transparent",
     },
     {
       title: "ภารกิจรายวัน",
       href: "/system/daily-quests",
       image: null,
-      hoverBorder: "hover:border-teal-400 hover:shadow-teal-500/15",
+      hoverBorder: "hover:border-teal-400",
       hoverBg: "hover:bg-teal-50/50 dark:hover:bg-teal-950/20",
       textColor: "group-hover:text-teal-600 dark:group-hover:text-teal-400",
-      glowBg: "from-teal-500/10 to-transparent",
     },
   ];
 
@@ -210,7 +204,7 @@ export default function NoteTypeModal({
                 key={item.href}
                 href={item.href}
                 onClick={(e) => handleItemClick(e, item.title)}
-                className={`group relative flex flex-col items-center justify-center rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 transition-all duration-200 hover:shadow-sm active:scale-95 text-center ${
+                className={`group relative flex flex-col items-center justify-center rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 p-4 sm:p-5 transition-colors duration-200 active:scale-95 text-center ${
                   item.hoverBorder
                 } ${item.hoverBg} ${
                   isLastOdd
@@ -218,11 +212,6 @@ export default function NoteTypeModal({
                     : ""
                 } ${!isPremium ? "opacity-75 hover:opacity-100" : ""}`}
               >
-                {/* แสงเรืองบางๆ ด้านหลังโลโก้ */}
-                <div
-                  className={`absolute inset-0 rounded-2xl sm:rounded-3xl bg-radial ${item.glowBg} opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none`}
-                />
-
                 {/* แม่กุญแจสำหรับผู้ใช้ที่ไม่ใช่ Premium */}
                 {!isPremium && (
                   <div className="absolute top-2.5 right-2.5 flex items-center justify-center w-6 h-6 rounded-full bg-amber-500/15 text-amber-600 border border-amber-300/40 shadow-xs z-10">
@@ -238,7 +227,7 @@ export default function NoteTypeModal({
                       alt={item.title}
                       width={80}
                       height={80}
-                      className="object-contain drop-shadow-md select-none"
+                      className="object-contain select-none"
                       unoptimized
                       priority
                     />
@@ -287,7 +276,7 @@ export default function NoteTypeModal({
                 onClose();
                 router.push("/subscription");
               }}
-              className="inline-flex items-center gap-1 px-4 py-2 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-xs active:scale-95 transition-all"
+              className="inline-flex items-center gap-1 px-4 py-2 rounded-md bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white text-xs font-bold shadow-xs active:scale-95 transition-transform"
             >
               <span>อัปเกรดเลย</span>
               <ChevronRight className="w-3.5 h-3.5" />

@@ -2377,7 +2377,7 @@ export default function PdfNoteStudio({
       {/* Modal ยืนยันเมื่อมีข้อมูลที่ยังไม่ได้บันทึกก่อนปิดหน้าต่าง */}
       {isUnsavedModalOpen && (
         <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 backdrop-blur-xs p-4 animate-in fade-in duration-150 select-none"
+          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/75 p-4 animate-in fade-in duration-150 select-none"
           onClick={handleCancelClose}
         >
           <div

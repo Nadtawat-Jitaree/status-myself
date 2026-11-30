@@ -384,7 +384,7 @@ async function DashboardData() {
           <div className="mt-2 flex items-center gap-2">
             <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-emerald-500 transition-all duration-500"
+                className="h-full rounded-full bg-emerald-500 transition-[width] duration-500"
                 style={{ width: `${completionRate}%` }}
               />
             </div>
@@ -498,7 +498,7 @@ async function DashboardData() {
                   <Link
                     key={p.id}
                     href={`/system/projects/${p.id}`}
-                    className="group block rounded-2xl border border-border/50 bg-card p-3.5 transition-all duration-200 hover:border-purple-300 dark:hover:border-purple-800 hover:shadow-xs"
+                    className="group block rounded-2xl border border-border/50 bg-card p-3.5 transition-[border-color,box-shadow] duration-200 hover:border-purple-300 dark:hover:border-purple-800 hover:shadow-xs"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
@@ -525,7 +525,7 @@ async function DashboardData() {
                     {/* Progress Bar */}
                     <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full bg-purple-700 dark:bg-purple-600 transition-all duration-500"
+                        className="h-full rounded-full bg-purple-700 dark:bg-purple-600 transition-[width] duration-500"
                         style={{ width: `${p.progress}%` }}
                       />
                     </div>
@@ -611,7 +611,7 @@ async function DashboardData() {
                   <Link
                     key={note.id}
                     href={targetLink}
-                    className="group flex items-center justify-between gap-3 rounded-2xl border border-border/50 bg-card p-3 transition-all duration-200 hover:border-blue-300 dark:hover:border-blue-800 hover:shadow-xs"
+                    className="group flex items-center justify-between gap-3 rounded-2xl border border-border/50 bg-card p-3 transition-[border-color,box-shadow] duration-200 hover:border-blue-300 dark:hover:border-blue-800 hover:shadow-xs"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">

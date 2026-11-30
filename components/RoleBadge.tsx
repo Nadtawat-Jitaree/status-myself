@@ -220,7 +220,7 @@ export function RoleBadge({ subscription }: RoleBadgeProps) {
             <Link
               href="/subscription"
               onClick={() => setIsOpen(false)}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-2.5 px-4 text-xs font-bold text-white shadow-sm shadow-amber-500/30 hover:opacity-95 transition-all active:scale-95"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-2.5 px-4 text-xs font-bold text-white shadow-sm shadow-amber-500/30 hover:opacity-95 transition-opacity active:scale-95"
             >
               <span>อัปเกรด Premium</span>
               <ChevronRight className="w-3.5 h-3.5 ml-auto" />

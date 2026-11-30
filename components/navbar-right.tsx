@@ -34,7 +34,7 @@ export async function NavbarRight() {
         {/* Profile link */}
         <Link
           href="/system/profile"
-          className="group flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2.5 transition-all duration-150 hover:border-slate-200 hover:bg-slate-100 active:scale-95 min-w-0"
+          className="group flex items-center gap-2 rounded-full border border-transparent py-1 pl-1 pr-2.5 transition-colors duration-150 hover:border-slate-200 hover:bg-slate-100 active:scale-95 min-w-0"
           title="จัดการโปรไฟล์"
         >
           <AvatarDisplay

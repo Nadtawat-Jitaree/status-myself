@@ -205,7 +205,7 @@ export default function DashboardCharts({
                       {/* Mini bar */}
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                         <div
-                          className="h-full rounded-full transition-all duration-500"
+                          className="h-full rounded-full transition-[width] duration-500"
                           style={{
                             width: `${percent}%`,
                             backgroundColor: item.color,
@@ -296,7 +296,7 @@ export default function DashboardCharts({
                   fill="currentColor"
                   radius={[8, 8, 2, 2]}
                   maxBarSize={44}
-                  className="fill-black dark:fill-white text-black dark:text-white transition-all hover:opacity-85"
+                  className="fill-black dark:fill-white text-black dark:text-white transition-opacity hover:opacity-85"
                 />
               </BarChart>
             </ResponsiveContainer>

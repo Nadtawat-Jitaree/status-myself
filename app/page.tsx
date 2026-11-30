@@ -180,7 +180,7 @@ export default async function Home() {
               </div>
 
               <div className="mt-8 flex flex-wrap gap-3">
-                <div className="group flex items-center gap-2.5 rounded-full border border-black/10 bg-white px-3.5 py-2 transition-all duration-300 hover:border-black/20">
+                <div className="group flex items-center gap-2.5 rounded-full border border-black/10 bg-white px-3.5 py-2 transition-colors duration-300 hover:border-black/20">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-[10px] font-bold text-white">
                     ✓
                   </span>
@@ -189,7 +189,7 @@ export default async function Home() {
                   </span>
                 </div>
 
-                <div className="group flex items-center gap-2.5 rounded-full border border-black/10 bg-white px-3.5 py-2 transition-all duration-300 hover:border-black/20">
+                <div className="group flex items-center gap-2.5 rounded-full border border-black/10 bg-white px-3.5 py-2 transition-colors duration-300 hover:border-black/20">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-[10px] font-bold text-white">
                     ✓
                   </span>
@@ -198,7 +198,7 @@ export default async function Home() {
                   </span>
                 </div>
 
-                <div className="group flex items-center gap-2.5 rounded-full border border-black/10 bg-white px-3.5 py-2 transition-all duration-300 hover:border-black/20">
+                <div className="group flex items-center gap-2.5 rounded-full border border-black/10 bg-white px-3.5 py-2 transition-colors duration-300 hover:border-black/20">
                   <span className="flex h-5 w-5 items-center justify-center rounded-full bg-black text-[10px] font-bold text-white">
                     ✓
                   </span>
@@ -385,7 +385,7 @@ export default async function Home() {
                               h-full
                               relative
                               group
-                              transition-all
+                              transition-[transform,border-color]
                               duration-300
                               overflow-hidden
                               bg-white
@@ -647,7 +647,7 @@ function FeatureCard({
         bg-white
         p-6
       
-        transition-all
+        transition-[transform,border-color]
         duration-300
         hover:-translate-y-1
         hover:border-black/20

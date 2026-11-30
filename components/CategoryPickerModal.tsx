@@ -92,7 +92,7 @@ export function CategoryPickerModal({
 
   return (
     <div
-      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-xs p-0 sm:p-4 animate-in fade-in duration-150 select-none`}
+      className={`fixed inset-0 ${zIndexClass} flex items-end sm:items-center justify-center bg-black/70 p-0 sm:p-4 animate-in fade-in duration-150 select-none`}
       onClick={onClose}
     >
       <div
@@ -174,7 +174,7 @@ export function CategoryPickerModal({
                   key={String(yTab.id)}
                   type="button"
                   onClick={() => setModalSelectYear(yTab.id)}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold border shrink-0 transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border shrink-0 transition-colors cursor-pointer ${
                     modalSelectYear === yTab.id
                       ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
                       : "bg-background text-muted-foreground border-border hover:bg-muted/60"
@@ -202,7 +202,7 @@ export function CategoryPickerModal({
                   key={String(sTab.id)}
                   type="button"
                   onClick={() => setModalSelectSemester(sTab.id)}
-                  className={`px-3 py-1 rounded-md text-xs font-semibold border shrink-0 transition-all cursor-pointer ${
+                  className={`px-3 py-1 rounded-md text-xs font-semibold border shrink-0 transition-colors cursor-pointer ${
                     modalSelectSemester === sTab.id
                       ? "bg-indigo-500 text-white border-indigo-500 shadow-sm"
                       : "bg-background text-muted-foreground border-border hover:bg-muted/60"
@@ -236,7 +236,7 @@ export function CategoryPickerModal({
                       onSelectCategory(cat.id);
                       onClose();
                     }}
-                    className={`group relative flex flex-col items-center gap-2.5 p-3.5 rounded-xl border text-center transition-all cursor-pointer ${
+                    className={`group relative flex flex-col items-center gap-2.5 p-3.5 rounded-xl border text-center transition-colors cursor-pointer ${
                       isSelected
                         ? "border-primary bg-primary/5 ring-2 ring-primary/30 shadow-sm"
                         : "border-border bg-card hover:border-primary/40 hover:bg-muted/30 hover:shadow-sm"
@@ -260,7 +260,7 @@ export function CategoryPickerModal({
                       />
                     ) : (
                       <div
-                        className={`rounded-2xl flex items-center justify-center transition-all group-hover:scale-105 ${
+                        className={`rounded-2xl flex items-center justify-center transition-transform group-hover:scale-105 ${
                           isSelected
                             ? "w-14 h-14 bg-primary/15 text-primary shadow-sm"
                             : "w-12 h-12 bg-muted text-muted-foreground group-hover:bg-primary/10 group-hover:text-primary"

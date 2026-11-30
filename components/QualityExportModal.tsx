@@ -254,7 +254,7 @@ export function QualityExportModal({
             >
               <div className="w-full flex items-center justify-between text-[10px] font-mono text-zinc-400 uppercase tracking-widest mb-3">
                 <span className="flex items-center gap-1.5">
-                  <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
+                  <Radio className="w-3 h-3 text-emerald-400" />
                   LIVE PREVIEW // {orientation.toUpperCase()} ({orientation === "landscape" ? "16:9" : "9:16"})
                 </span>
                 {previewScale < 1 && (
@@ -271,7 +271,7 @@ export function QualityExportModal({
                   height: `${baseHeight * previewScale}px`,
                   position: "relative",
                 }}
-                className="transition-all duration-150"
+                className="transition-transform duration-150"
               >
                 <div
                   style={{
@@ -370,7 +370,7 @@ export function QualityExportModal({
                               {/* Mini Progress */}
                               <div className="w-full bg-zinc-800 rounded-full h-1 overflow-hidden">
                                 <div
-                                  className="h-full rounded-full transition-all"
+                                  className="h-full rounded-full transition-[width]"
                                   style={{
                                     width: `${progress}%`,
                                     backgroundColor: item.color || "#6366f1",
@@ -409,7 +409,7 @@ export function QualityExportModal({
                 type="button"
                 onClick={handleDownload}
                 disabled={isExporting}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm shadow-md transition-all active:scale-[0.98] disabled:opacity-50"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 font-bold text-sm shadow-md transition-colors active:scale-[0.98] disabled:opacity-50"
               >
                 {isExporting ? (
                   <>

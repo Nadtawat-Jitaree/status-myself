@@ -208,7 +208,7 @@ function BoardNoteCardComponent({
     <>
       <article
         className={cn(
-          "relative bg-white rounded-3xl border flex flex-col justify-between group overflow-hidden transition-all shadow-xs hover:shadow-md",
+          "relative bg-white rounded-3xl border flex flex-col justify-between group overflow-hidden transition-[border-color,box-shadow] shadow-xs hover:shadow-md",
           rank === 1
             ? "border-amber-300 bg-amber-50/20 hover:border-amber-400"
             : rank === 2

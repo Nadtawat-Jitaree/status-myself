@@ -123,7 +123,7 @@ export function BoardPagination({
                 prefetch={true}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "min-w-9 h-9 px-2 flex items-center justify-center rounded-xl text-xs font-semibold transition-all duration-150",
+                  "min-w-9 h-9 px-2 flex items-center justify-center rounded-xl text-xs font-semibold transition-colors duration-150",
                   isActive
                     ? "bg-slate-900 text-white shadow-xs scale-105 pointer-events-none"
                     : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300 active:scale-95"

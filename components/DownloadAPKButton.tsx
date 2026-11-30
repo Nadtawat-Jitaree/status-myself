@@ -25,7 +25,7 @@ export default function DownloadAPKButton() {
         border border-black/15
         bg-white hover:bg-black/[0.04]
         text-black
-        transition-all duration-200
+        transition-colors duration-200
         active:scale-[0.98]
         shadow-sm
       "

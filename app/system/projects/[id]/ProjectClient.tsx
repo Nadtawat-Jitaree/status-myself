@@ -991,7 +991,7 @@ export default function ProjectClient({
                     {/* Target Progress Bar */}
                     <div className="h-3 w-full overflow-hidden rounded-full bg-secondary/80">
                       <div
-                        className={`h-full rounded-full transition-all duration-300 ${
+                        className={`h-full rounded-full transition-[width] duration-300 ${
                           doneTasks >= targetCount
                             ? "bg-emerald-500"
                             : "bg-gradient-to-r from-primary to-indigo-500"
@@ -1197,7 +1197,7 @@ export default function ProjectClient({
         </div>
 
         {/* Task Creation Form — Minimal & Easy-use */}
-        <div className="mb-8 rounded-2xl border border-primary/20 bg-card shadow-sm overflow-hidden transition-all duration-200">
+        <div className="mb-8 rounded-2xl border border-primary/20 bg-card shadow-sm overflow-hidden transition-colors duration-200">
           {/* Form Header with Collapse Toggle */}
           <div
             onClick={() => setIsTaskFormExpanded(!isTaskFormExpanded)}
@@ -1251,7 +1251,7 @@ export default function ProjectClient({
                   required
                   disabled={isAddingTask}
                   placeholder="ชื่องาน / ขั้นตอนใหม่..."
-                  className="h-11 w-full rounded-xl border border-input bg-background pl-4 pr-4 text-sm font-medium placeholder:text-muted-foreground/60 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 disabled:opacity-60 transition-all"
+                  className="h-11 w-full rounded-xl border border-input bg-background pl-4 pr-4 text-sm font-medium placeholder:text-muted-foreground/60 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 disabled:opacity-60 transition-colors"
                 />
               </div>
 
@@ -1286,7 +1286,7 @@ export default function ProjectClient({
                       type="button"
                       disabled={isAddingTask}
                       onClick={() => setNewTaskStatus(opt.value)}
-                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-all select-none disabled:opacity-60 ${
+                      className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors select-none disabled:opacity-60 ${
                         newTaskStatus === opt.value
                           ? opt.value === "done"
                             ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300"
@@ -1329,7 +1329,7 @@ export default function ProjectClient({
                   type="button"
                   disabled={isAddingTask}
                   onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
-                  className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-all ${
+                  className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-colors ${
                     showAdvancedOptions || newTaskQualities.length > 0
                       ? "bg-primary/10 border-primary/30 text-primary shadow-xs"
                       : "bg-background border-border text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -1388,7 +1388,7 @@ export default function ProjectClient({
                       disabled={isAddingTask}
                       rows={2}
                       placeholder="เขียนรายละเอียด ขั้นตอนย่อย ลิงก์อ้างอิง หรือบันทึกสำคัญ..."
-                      className="w-full rounded-xl border bg-background/70 p-3 text-xs text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/15 focus:bg-background disabled:opacity-60 resize-none transition-all"
+                      className="w-full rounded-xl border bg-background/70 p-3 text-xs text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/15 focus:bg-background disabled:opacity-60 resize-none transition-colors"
                     />
                   </div>
 
@@ -1477,7 +1477,7 @@ export default function ProjectClient({
                           <div
                             ref={dragProvided.innerRef}
                             {...dragProvided.draggableProps}
-                            className={`group rounded-2xl border p-3.5 sm:p-4 transition-all duration-200 ${getTaskStyle(
+                            className={`group rounded-2xl border p-3.5 sm:p-4 transition-colors duration-200 ${getTaskStyle(
                               task.status,
                             )} ${
                               snapshot.isDragging
@@ -1740,7 +1740,7 @@ export default function ProjectClient({
                                       type="button"
                                       disabled={isStatusUpdating}
                                       onClick={() => openTaskDetail(task)}
-                                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-3 text-xs font-semibold text-primary hover:bg-primary/10 hover:border-primary/40 transition-all shadow-2xs lg:flex-none disabled:opacity-50"
+                                      className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-3 text-xs font-semibold text-primary hover:bg-primary/10 hover:border-primary/40 transition-colors shadow-2xs lg:flex-none disabled:opacity-50"
                                       title="แก้ไขรายละเอียดและคุณสมบัติงาน"
                                     >
                                       <Pencil className="h-3.5 w-3.5 shrink-0" />

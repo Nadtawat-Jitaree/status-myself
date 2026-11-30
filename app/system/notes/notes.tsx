@@ -1496,7 +1496,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                             }
                           }
                         }}
-                        className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-all border shrink-0 cursor-pointer ${
+                        className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-colors border shrink-0 cursor-pointer ${
                           isActive
                             ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
                             : "bg-background text-muted-foreground border-border hover:bg-accent hover:text-foreground"
@@ -1551,7 +1551,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                           }
                         }
                       }}
-                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-all border shrink-0 cursor-pointer ${
+                      className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold whitespace-nowrap transition-colors border shrink-0 cursor-pointer ${
                         isActive
                           ? "bg-indigo-500 text-white border-indigo-500 shadow-xs"
                           : "bg-background text-muted-foreground border-border hover:bg-accent hover:text-foreground"
@@ -1736,7 +1736,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                     key={tab.id}
                     type="button"
                     onClick={() => setStatusFilter(tab.id)}
-                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap border shrink-0 cursor-pointer transition-all ${
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap border shrink-0 cursor-pointer transition-colors ${
                       isActive
                         ? tab.activeCls
                         : "bg-background/90 text-muted-foreground border-border hover:bg-accent hover:text-foreground"
@@ -1764,7 +1764,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
               <button
                 type="button"
                 onClick={() => setShareFilter(shareFilter === "shared" ? "all" : "shared")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap border shrink-0 cursor-pointer transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap border shrink-0 cursor-pointer transition-colors ${
                   shareFilter === "shared"
                     ? "bg-indigo-600 text-white border-indigo-600 shadow-xs dark:bg-indigo-600 dark:text-white"
                     : "bg-background/90 text-muted-foreground border-border hover:bg-accent hover:text-foreground"
@@ -1787,7 +1787,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
               <button
                 type="button"
                 onClick={() => setShareFilter(shareFilter === "private" ? "all" : "private")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap border shrink-0 cursor-pointer transition-all ${
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs sm:text-sm font-medium whitespace-nowrap border shrink-0 cursor-pointer transition-colors ${
                   shareFilter === "private"
                     ? "bg-slate-800 text-white border-slate-800 shadow-xs dark:bg-slate-700"
                     : "bg-background/90 text-muted-foreground border-border hover:bg-accent hover:text-foreground"
@@ -1840,7 +1840,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
               <Card
                 key={note.id}
                 onClick={() => setReadingNote(note)}
-                className={`flex flex-col h-full relative group overflow-hidden cursor-pointer hover:shadow-md hover:border-primary/40 transition-all duration-150 ${getCardStyle(note.status)}`}
+                className={`flex flex-col h-full relative group overflow-hidden cursor-pointer hover:shadow-md hover:border-primary/40 transition-[border-color,box-shadow] duration-150 ${getCardStyle(note.status)}`}
               >
                 {/* Index Number */}
                 <div className="absolute top-0 left-0 bg-foreground/10 text-foreground/70 px-2 py-0.5 rounded-br-lg text-xs font-bold z-10">
@@ -2797,7 +2797,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                               key={y}
                               type="button"
                               onClick={() => setNewCategoryYear(y)}
-                              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all ${
+                              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
                                 newCategoryYear === y
                                   ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
                                   : "bg-background text-muted-foreground border-border hover:bg-muted"
@@ -2809,7 +2809,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                           <button
                             type="button"
                             onClick={() => setNewCategoryYear(null)}
-                            className={`px-2 py-1 rounded-md text-xs border transition-all ${
+                            className={`px-2 py-1 rounded-md text-xs border transition-colors ${
                               newCategoryYear === null
                                 ? "bg-slate-700 text-white border-slate-700"
                                 : "bg-background text-muted-foreground border-border hover:bg-muted"
@@ -2834,7 +2834,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                               key={s.id}
                               type="button"
                               onClick={() => setNewCategorySemester(s.id)}
-                              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-all ${
+                              className={`px-2.5 py-1 rounded-md text-xs font-semibold border transition-colors ${
                                 newCategorySemester === s.id
                                   ? "bg-indigo-500 text-white border-indigo-500 shadow-xs"
                                   : "bg-background text-muted-foreground border-border hover:bg-muted"
@@ -2846,7 +2846,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                           <button
                             type="button"
                             onClick={() => setNewCategorySemester(null)}
-                            className={`px-2 py-1 rounded-md text-xs border transition-all ${
+                            className={`px-2 py-1 rounded-md text-xs border transition-colors ${
                               newCategorySemester === null
                                 ? "bg-slate-700 text-white border-slate-700"
                                 : "bg-background text-muted-foreground border-border hover:bg-muted"
@@ -2968,7 +2968,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                                       key={y}
                                       type="button"
                                       onClick={() => setEditingCategoryYear(y)}
-                                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all ${
+                                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors ${
                                         editingCategoryYear === y
                                           ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
                                           : "bg-background text-muted-foreground border-border hover:bg-muted"
@@ -2980,7 +2980,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                                   <button
                                     type="button"
                                     onClick={() => setEditingCategoryYear(null)}
-                                    className={`px-1.5 py-0.5 rounded-md text-[11px] border transition-all ${
+                                    className={`px-1.5 py-0.5 rounded-md text-[11px] border transition-colors ${
                                       editingCategoryYear === null
                                         ? "bg-slate-700 text-white border-slate-700"
                                         : "bg-background text-muted-foreground border-border hover:bg-muted"
@@ -3005,7 +3005,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                                       key={s.id}
                                       type="button"
                                       onClick={() => setEditingCategorySemester(s.id)}
-                                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-all ${
+                                      className={`px-2 py-0.5 rounded-md text-[11px] font-semibold border transition-colors ${
                                         editingCategorySemester === s.id
                                           ? "bg-indigo-500 text-white border-indigo-500 shadow-xs"
                                           : "bg-background text-muted-foreground border-border hover:bg-muted"
@@ -3017,7 +3017,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                                   <button
                                     type="button"
                                     onClick={() => setEditingCategorySemester(null)}
-                                    className={`px-1.5 py-0.5 rounded-md text-[11px] border transition-all ${
+                                    className={`px-1.5 py-0.5 rounded-md text-[11px] border transition-colors ${
                                       editingCategorySemester === null
                                         ? "bg-slate-700 text-white border-slate-700"
                                         : "bg-background text-muted-foreground border-border hover:bg-muted"

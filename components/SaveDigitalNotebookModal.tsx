@@ -86,7 +86,7 @@ export function SaveDigitalNotebookModal({
   return (
     <>
       <div
-        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 backdrop-blur-xs p-4 animate-in fade-in duration-150 select-none"
+        className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4 animate-in fade-in duration-150 select-none"
       >
         <div
           className="w-full max-w-lg bg-card text-card-foreground rounded-2xl sm:rounded-3xl border border-border shadow-2xl overflow-hidden flex flex-col animate-in zoom-in-95 duration-150"
@@ -155,7 +155,7 @@ export function SaveDigitalNotebookModal({
                 type="button"
                 onClick={() => setIsCategoryModalOpen(true)}
                 disabled={isSaving}
-                className={`group w-full flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-primary/60 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                className={`group w-full flex items-center gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-primary/60 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                   selectedCategoryObj
                     ? "border-primary/40 bg-primary/5 shadow-xs"
                     : "border-dashed border-muted-foreground/40 hover:border-primary/40 bg-muted/10"

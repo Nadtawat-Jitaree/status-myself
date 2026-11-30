@@ -74,7 +74,7 @@ export function NavbarLeft() {
           <Link
             href="/system/dashboard"
             title="Dashboard"
-            className={`flex h-9 items-center gap-1.5 rounded-xl px-2 sm:px-3 text-xs font-semibold transition-all duration-150 active:scale-95 ${
+            className={`flex h-9 items-center gap-1.5 rounded-xl px-2 sm:px-3 text-xs font-semibold transition-colors duration-150 active:scale-95 ${
               pathname.startsWith("/system/dashboard")
                 ? "bg-blue-600 text-white shadow-sm shadow-blue-500/30 border border-transparent"
                 : "text-blue-600 bg-blue-50 hover:bg-blue-100 border border-blue-200/60"
@@ -107,7 +107,7 @@ export function NavbarLeft() {
         <Link
           href="/board"
           title="Board กระดานสนทนา"
-          className={`flex h-9 items-center gap-1.5 rounded-xl px-2 sm:px-3 text-xs font-semibold transition-all duration-150 active:scale-95 ${
+          className={`flex h-9 items-center gap-1.5 rounded-xl px-2 sm:px-3 text-xs font-semibold transition-colors duration-150 active:scale-95 ${
             pathname.startsWith("/board")
               ? "bg-rose-600 text-white shadow-sm shadow-rose-500/30 border border-transparent"
               : "text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/60"
@@ -122,7 +122,7 @@ export function NavbarLeft() {
           <button
             type="button"
             onClick={() => setOpenModalNavbar(true)}
-            className={`group relative flex h-9 items-center gap-1.5 rounded-md px-2 sm:px-3 text-xs font-semibold transition-all duration-150 active:scale-95 ${
+            className={`group relative flex h-9 items-center gap-1.5 rounded-md px-2 sm:px-3 text-xs font-semibold transition-colors duration-150 active:scale-95 ${
               isWorkspaceActive
                 ? "bg-purple-600 text-white shadow-sm shadow-purple-500/30 border border-transparent"
                 : "text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200/60"

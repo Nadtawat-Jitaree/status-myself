@@ -541,7 +541,7 @@ export function NoteFormModal({
                       type="button"
                       onClick={() => setIsCategoryModalOpen(true)}
                       disabled={isSubmitting}
-                      className={`group w-full flex items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-primary/60 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+                      className={`group w-full flex items-center gap-3 rounded-md border px-3 py-2.5 text-left transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed hover:border-primary/60 hover:bg-muted/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                         selectedCategoryObj
                           ? "border-primary/40 bg-primary/5"
                           : "border-dashed border-muted-foreground/40 hover:border-primary/40"

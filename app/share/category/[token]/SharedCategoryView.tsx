@@ -218,7 +218,7 @@ export default function SharedCategoryView({
               <Card
                 key={note.id}
                 onClick={() => setReadingNote(note)}
-                className="cursor-pointer group hover:shadow-md transition-all border-slate-200 bg-white flex flex-col justify-between overflow-hidden relative"
+                className="cursor-pointer group hover:shadow-md transition-shadow border-slate-200 bg-white flex flex-col justify-between overflow-hidden relative"
               >
                 {note.is_pinned && (
                   <div className="absolute top-0 right-4 bg-amber-500 text-white px-2 py-0.5 rounded-b-md text-[10px] font-bold flex items-center gap-1 shadow-sm z-10">

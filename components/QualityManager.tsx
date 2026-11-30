@@ -423,7 +423,7 @@ export function QualityManager({
                           </div>
                           <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
                             <div
-                              className="h-full rounded-full bg-primary transition-all duration-300"
+                              className="h-full rounded-full bg-primary transition-[width] duration-300"
                               style={{ width: `${progress}%` }}
                             />
                           </div>
@@ -443,7 +443,7 @@ export function QualityManager({
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5 font-mono">
-              <Radio className="w-3.5 h-3.5 text-primary animate-pulse" />
+              <Radio className="w-3.5 h-3.5 text-primary" />
               STATUS TELEMETRY MATRIX // REAL-TIME ACTIVE HUD
             </span>
             <span className="font-mono">ONLINE UNITS: {qualities.length}</span>

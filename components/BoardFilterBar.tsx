@@ -144,7 +144,7 @@ export function BoardFilterBar({
               type="button"
               onClick={() => updateQuery({ filter: "all", shareStatus: "all" })}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer",
                 currentFilter === "all"
                   ? "bg-white text-slate-900 shadow-xs border border-slate-200/80"
                   : "text-slate-500 hover:text-slate-800"
@@ -157,7 +157,7 @@ export function BoardFilterBar({
               type="button"
               onClick={() => updateQuery({ filter: "mine" })}
               className={cn(
-                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                "inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer",
                 currentFilter === "mine"
                   ? "bg-indigo-600 text-white shadow-xs"
                   : "text-slate-500 hover:text-slate-800"
@@ -178,7 +178,7 @@ export function BoardFilterBar({
                 type="button"
                 onClick={() => updateQuery({ shareStatus: "all" })}
                 className={cn(
-                  "px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                  "px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer",
                   currentShareStatus === "all"
                     ? "bg-white text-indigo-950 shadow-xs border border-indigo-200/60"
                     : "text-indigo-700/80 hover:text-indigo-950"
@@ -190,7 +190,7 @@ export function BoardFilterBar({
                 type="button"
                 onClick={() => updateQuery({ shareStatus: "shared" })}
                 className={cn(
-                  "inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                  "inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer",
                   currentShareStatus === "shared"
                     ? "bg-sky-500 text-white shadow-xs"
                     : "text-indigo-700/80 hover:text-indigo-950"
@@ -203,7 +203,7 @@ export function BoardFilterBar({
                 type="button"
                 onClick={() => updateQuery({ shareStatus: "unshared" })}
                 className={cn(
-                  "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold transition-all cursor-pointer",
+                  "inline-flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-semibold transition-colors cursor-pointer",
                   currentShareStatus === "unshared"
                     ? "bg-slate-700 text-white shadow-xs"
                     : "text-indigo-700/80 hover:text-indigo-950"

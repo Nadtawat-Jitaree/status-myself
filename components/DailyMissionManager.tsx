@@ -296,7 +296,7 @@ export function DailyMissionManager({
           </div>
           <div className="mt-2.5 h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
             <div
-              className="h-full rounded-full bg-emerald-700 transition-all duration-300"
+              className="h-full rounded-full bg-emerald-700 transition-[width] duration-300"
               style={{ width: `${mainProgressPercent}%` }}
             />
           </div>
@@ -320,7 +320,7 @@ export function DailyMissionManager({
           </div>
           <div className="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
             <div
-              className="h-full rounded-full bg-slate-400 transition-all duration-300"
+              className="h-full rounded-full bg-slate-400 transition-[width] duration-300"
               style={{ width: `${sideProgressPercent}%` }}
             />
           </div>
@@ -366,7 +366,7 @@ export function DailyMissionManager({
             variant={filter === tab.key ? "default" : "ghost"}
             size="sm"
             onClick={() => setFilter(tab.key)}
-            className={`px-3.5 font-semibold transition-all ${
+            className={`px-3.5 font-semibold transition-colors ${
               filter === tab.key
                 ? ""
                 : "text-muted-foreground hover:text-foreground"
@@ -417,7 +417,7 @@ export function DailyMissionManager({
             return (
               <div
                 key={mission.id}
-                className={`group rounded-2xl border p-4 transition-all duration-200 ${
+                className={`group rounded-2xl border p-4 transition-colors duration-200 ${
                   !mission.is_active
                     ? "border-slate-200/60 bg-slate-50/60 opacity-75"
                     : done
@@ -440,7 +440,7 @@ export function DailyMissionManager({
                         ? "คลิกเพื่อยกเลิกการทำเสร็จ"
                         : "คลิกเพื่อทำภารกิจเสร็จ"
                     }
-                    className={`mt-0.5 flex h-5 w-5 min-w-[20px] min-h-[20px] items-center justify-center rounded-md border transition-all ${
+                    className={`mt-0.5 flex h-5 w-5 min-w-[20px] min-h-[20px] items-center justify-center rounded-md border transition-colors ${
                       !canCheckToday
                         ? "border-slate-200 bg-slate-100 text-transparent cursor-not-allowed"
                         : done
