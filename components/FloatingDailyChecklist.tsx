@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -16,6 +16,7 @@ import {
 import { useDailyMissions } from "./DailyMissionsProvider";
 import { QualityIconRenderer } from "@/lib/lucide-icons";
 import { Button } from "@/components/ui/button";
+import type { DailyMission } from "@/app/actions/daily-missions";
 
 const STORAGE_KEY = "nj_daily_checklist_expanded";
 
@@ -50,16 +51,104 @@ export function FloatingDailyChecklist() {
     });
   };
 
+  const {
+    mainMissions,
+    sideMissions,
+    mainCompleted,
+    sideCompleted,
+    totalCount,
+    completedCount,
+  } = useMemo(() => {
+    const main = missions.filter((m) => m.mission_type !== "side");
+    const side = missions.filter((m) => m.mission_type === "side");
+    const mainDone = main.filter((m) => m.is_completed_today).length;
+    const sideDone = side.filter((m) => m.is_completed_today).length;
+    return {
+      mainMissions: main,
+      sideMissions: side,
+      mainCompleted: mainDone,
+      sideCompleted: sideDone,
+      totalCount: missions.length,
+      completedCount: mainDone + sideDone,
+    };
+  }, [missions]);
+
   // แสดงเฉพาะสมาชิก Premium และซ่อนระหว่างโหลดครั้งแรก
   if (!mounted || isLoading || !isPremium) {
     return null;
   }
 
-  const totalCount = missions.length;
-  const completedCount = missions.filter((m) => m.is_completed_today).length;
   const allCompleted = totalCount > 0 && completedCount === totalCount;
+  const allMainDone =
+    mainMissions.length > 0 && mainCompleted === mainMissions.length;
   const progressPercent =
     totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+  const renderMissionItem = (mission: DailyMission) => {
+    const done = mission.is_completed_today;
+    const isPending = pendingIds.has(mission.id);
+
+    return (
+      <button
+        key={mission.id}
+        type="button"
+        disabled={isPending}
+        onClick={() => toggleCompletion(mission.id)}
+        className={`w-full text-left flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-all duration-200 active:scale-[0.99] ${
+          done
+            ? "border-emerald-200/80 bg-emerald-50/75 hover:bg-emerald-50"
+            : "border-slate-200/60 bg-slate-50/60 hover:bg-slate-100/70 hover:border-slate-300/70"
+        } ${isPending ? "opacity-75 cursor-wait" : "cursor-pointer"}`}
+      >
+        {/* Checkbox */}
+        <span
+          className={`mt-0.5 flex h-4.5 w-4.5 min-w-[18px] min-h-[18px] items-center justify-center rounded-md border transition-colors duration-200 ${
+            done
+              ? "border-emerald-500 bg-emerald-500 text-white shadow-xs"
+              : "border-slate-300 bg-white text-transparent"
+          }`}
+        >
+          <Check className="h-3 w-3 stroke-[3]" />
+        </span>
+
+        {/* Title + Quality Rewards */}
+        <div className="flex-1 min-w-0">
+          <p
+            className={`text-xs leading-snug transition-colors duration-200 ${
+              done
+                ? "line-through text-emerald-700 font-medium"
+                : "text-slate-700 font-medium"
+            }`}
+          >
+            {mission.title}
+          </p>
+
+          {mission.qualities.length > 0 && (
+            <div className="mt-1.5 flex flex-wrap gap-1">
+              {mission.qualities.map((q) => (
+                <span
+                  key={q.quality_id}
+                  className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                    done
+                      ? "bg-emerald-100/80 text-emerald-700"
+                      : "bg-white text-slate-600 border border-slate-200/70"
+                  }`}
+                >
+                  <QualityIconRenderer
+                    iconName={q.quality_icon}
+                    className="h-2.5 w-2.5 shrink-0"
+                    color={done ? undefined : q.quality_color}
+                  />
+                  <span className="truncate max-w-[90px]">{q.quality_name}</span>
+                  <span className="font-bold">+{q.level}</span>
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </button>
+    );
+  };
 
   return (
     <div className="fixed top-[106px] md:top-[68px] right-3 sm:right-6 z-30 flex flex-col items-end">
@@ -79,24 +168,39 @@ export function FloatingDailyChecklist() {
           {allCompleted ? (
             <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
           ) : (
-            <ListChecks className="h-4 w-4 text-blue-600 shrink-0" />
+            <ListChecks className="h-4 w-4 text-emerald-700 shrink-0" />
           )}
           <span>ภารกิจวันนี้</span>
-          <span
-            className={`rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
-              allCompleted
-                ? "bg-emerald-500 text-white"
-                : "bg-slate-100 text-slate-600"
-            }`}
-          >
-            {completedCount}/{totalCount}
-          </span>
+          {totalCount === 0 ? (
+            <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-600">
+              0/0
+            </span>
+          ) : (
+            <div className="flex items-center gap-1">
+              {mainMissions.length > 0 && (
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                    allMainDone
+                      ? "bg-emerald-700 text-white"
+                      : "bg-emerald-700/10 text-emerald-800"
+                  }`}
+                >
+                  หลัก {mainCompleted}/{mainMissions.length}
+                </span>
+              )}
+              {sideMissions.length > 0 && (
+                <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600">
+                  รอง {sideCompleted}/{sideMissions.length}
+                </span>
+              )}
+            </div>
+          )}
           <ChevronDown className="h-3.5 w-3.5 text-slate-400 transition-transform group-hover:translate-y-0.5" />
         </Button>
       ) : (
         /* ── โหมดขยาย (Expanded Minimal Card) ── */
         <div
-          className="w-[calc(100vw-24px)] max-w-[340px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-md shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200"
+          className="w-[calc(100vw-24px)] max-w-[350px] rounded-2xl border border-slate-200/80 bg-white/95 backdrop-blur-md shadow-lg overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200"
           role="region"
           aria-label="เช็กลิสต์ภารกิจรายวัน"
         >
@@ -104,7 +208,7 @@ export function FloatingDailyChecklist() {
           <div className="h-1 w-full bg-slate-100">
             <div
               className={`h-full transition-all duration-300 ${
-                allCompleted ? "bg-emerald-500" : "bg-blue-500"
+                allCompleted || allMainDone ? "bg-emerald-600" : "bg-primary"
               }`}
               style={{ width: `${progressPercent}%` }}
             />
@@ -115,9 +219,9 @@ export function FloatingDailyChecklist() {
             <div className="flex items-center gap-2 min-w-0">
               <div
                 className={`flex h-7 w-7 items-center justify-center rounded-xl shrink-0 ${
-                  allCompleted
-                    ? "bg-emerald-100 text-emerald-600"
-                    : "bg-blue-50 text-blue-600"
+                  allCompleted || allMainDone
+                    ? "bg-emerald-100 text-emerald-700"
+                    : "bg-emerald-700/10 text-emerald-800"
                 }`}
               >
                 {allCompleted ? (
@@ -127,23 +231,32 @@ export function FloatingDailyChecklist() {
                 )}
               </div>
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-1">
                   <span className="text-xs font-bold text-slate-800 truncate">
                     ภารกิจรายวัน
                   </span>
-                  <span
-                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
-                      allCompleted
-                        ? "bg-emerald-100 text-emerald-700"
-                        : "bg-slate-100 text-slate-600"
-                    }`}
-                  >
-                    {completedCount}/{totalCount}
-                  </span>
+                  {mainMissions.length > 0 && (
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none ${
+                        allMainDone
+                          ? "bg-emerald-700 text-white"
+                          : "bg-emerald-700/10 text-emerald-800"
+                      }`}
+                    >
+                      หลัก {mainCompleted}/{mainMissions.length}
+                    </span>
+                  )}
+                  {sideMissions.length > 0 && (
+                    <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600">
+                      รอง {sideCompleted}/{sideMissions.length}
+                    </span>
+                  )}
                 </div>
-                <p className="text-[10px] text-slate-400 leading-tight">
+                <p className="text-[10px] text-slate-400 leading-tight mt-0.5">
                   {allCompleted
                     ? "เยี่ยมมาก! ทำครบทุกภารกิจแล้ว"
+                    : allMainDone
+                    ? "ภารกิจหลักครบแล้ว • ทำภารกิจรองต่อได้"
                     : "กดเพื่อติ๊กทำเสร็จและรับคุณสมบัติ"}
                 </p>
               </div>
@@ -176,15 +289,15 @@ export function FloatingDailyChecklist() {
             </div>
           </div>
 
-          {/* Checklist Body */}
-          <div className="max-h-[52vh] overflow-y-auto p-2.5 space-y-1.5">
+          {/* Checklist Body (แยกบน-ล่าง: ภารกิจหลัก / ภารกิจรอง) */}
+          <div className="max-h-[55vh] overflow-y-auto p-2.5 space-y-3">
             {missions.length === 0 ? (
               <div className="py-6 px-3 text-center space-y-2">
                 <div className="mx-auto flex h-9 w-9 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <p className="text-xs text-slate-500">
-                  ยังไม่มีภารกิจรายวัน
+                  ยังไม่มีภารกิจที่กำหนดทำวันนี้
                 </p>
                 <Button
                   asChild
@@ -198,73 +311,39 @@ export function FloatingDailyChecklist() {
                 </Button>
               </div>
             ) : (
-              missions.map((mission) => {
-                const done = mission.is_completed_today;
-                const isPending = pendingIds.has(mission.id);
-
-                return (
-                  <button
-                    key={mission.id}
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => toggleCompletion(mission.id)}
-                    className={`w-full text-left flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-all duration-200 active:scale-[0.99] ${
-                      done
-                        ? "border-emerald-200/80 bg-emerald-50/75 hover:bg-emerald-50"
-                        : "border-slate-200/60 bg-slate-50/60 hover:bg-slate-100/70 hover:border-slate-300/70"
-                    } ${isPending ? "opacity-75 cursor-wait" : "cursor-pointer"}`}
-                  >
-                    {/* Checkbox */}
-                    <span
-                      className={`mt-0.5 flex h-4.5 w-4.5 min-w-[18px] min-h-[18px] items-center justify-center rounded-md border transition-colors duration-200 ${
-                        done
-                          ? "border-emerald-500 bg-emerald-500 text-white shadow-xs"
-                          : "border-slate-300 bg-white text-transparent"
-                      }`}
-                    >
-                      <Check className="h-3 w-3 stroke-[3]" />
-                    </span>
-
-                    {/* Title + Quality Rewards */}
-                    <div className="flex-1 min-w-0">
-                      <p
-                        className={`text-xs leading-snug transition-colors duration-200 ${
-                          done
-                            ? "line-through text-emerald-700 font-medium"
-                            : "text-slate-700 font-medium"
-                        }`}
-                      >
-                        {mission.title}
-                      </p>
-
-                      {mission.qualities.length > 0 && (
-                        <div className="mt-1.5 flex flex-wrap gap-1">
-                          {mission.qualities.map((q) => (
-                            <span
-                              key={q.quality_id}
-                              className={`inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
-                                done
-                                  ? "bg-emerald-100/80 text-emerald-700"
-                                  : "bg-white text-slate-600 border border-slate-200/70"
-                              }`}
-                            >
-                              <QualityIconRenderer
-                                iconName={q.quality_icon}
-                                className="h-2.5 w-2.5 shrink-0"
-                                color={done ? undefined : q.quality_color}
-                              />
-                              <span className="truncate max-w-[90px]">
-                                {q.quality_name}
-                              </span>
-                              <span className="font-bold">+{q.level}</span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
+              <>
+                {mainMissions.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="inline-flex items-center rounded-md bg-emerald-700 px-2 py-0.5 text-[10px] font-bold text-white">
+                        ภารกิจหลัก
+                      </span>
+                      <span className="text-[11px] font-semibold text-emerald-800">
+                        {mainCompleted}/{mainMissions.length}
+                      </span>
                     </div>
-                  </button>
-                );
-              })
+                    <div className="space-y-1.5">
+                      {mainMissions.map(renderMissionItem)}
+                    </div>
+                  </div>
+                )}
+
+                {sideMissions.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between px-1">
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 border border-slate-200/80">
+                        ภารกิจรอง
+                      </span>
+                      <span className="text-[11px] font-medium text-slate-500">
+                        {sideCompleted}/{sideMissions.length}
+                      </span>
+                    </div>
+                    <div className="space-y-1.5">
+                      {sideMissions.map(renderMissionItem)}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>

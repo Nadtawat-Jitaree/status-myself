@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS public.daily_missions (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   title text NOT NULL,
   description text,
+  mission_type text NOT NULL DEFAULT 'main' CHECK (mission_type IN ('main', 'side')),
   schedule_type text NOT NULL DEFAULT 'daily' CHECK (schedule_type IN ('daily', 'weekdays')),
   schedule_days integer[] NOT NULL DEFAULT '{0,1,2,3,4,5,6}'::integer[],
   is_active boolean NOT NULL DEFAULT true,
@@ -18,8 +19,9 @@ CREATE TABLE IF NOT EXISTS public.daily_missions (
   CONSTRAINT daily_missions_pkey PRIMARY KEY (id)
 );
 
--- กรณีสร้างตารางไว้ก่อนหน้าแล้ว ให้เพิ่มคอลัมน์ schedule_type และ schedule_days
+-- กรณีสร้างตารางไว้ก่อนหน้าแล้ว ให้เพิ่มคอลัมน์ใหม่แบบ idempotent
 ALTER TABLE public.daily_missions
+  ADD COLUMN IF NOT EXISTS mission_type text NOT NULL DEFAULT 'main' CHECK (mission_type IN ('main', 'side')),
   ADD COLUMN IF NOT EXISTS schedule_type text NOT NULL DEFAULT 'daily' CHECK (schedule_type IN ('daily', 'weekdays')),
   ADD COLUMN IF NOT EXISTS schedule_days integer[] NOT NULL DEFAULT '{0,1,2,3,4,5,6}'::integer[];
 

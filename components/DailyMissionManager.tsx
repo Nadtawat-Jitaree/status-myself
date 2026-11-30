@@ -23,6 +23,7 @@ import {
   toggleDailyMissionActive,
   updateDailyMission,
   type DailyMission,
+  type MissionType,
   type ScheduleType,
 } from "@/app/actions/daily-missions";
 import { QualityIconRenderer } from "@/lib/lucide-icons";
@@ -107,9 +108,24 @@ export function DailyMissionManager({
     [syncedMissions]
   );
 
-  const completedTodayCount = useMemo(
-    () => todayMissions.filter((m) => m.is_completed_today).length,
+  const mainTodayMissions = useMemo(
+    () => todayMissions.filter((m) => m.mission_type !== "side"),
     [todayMissions]
+  );
+
+  const sideTodayMissions = useMemo(
+    () => todayMissions.filter((m) => m.mission_type === "side"),
+    [todayMissions]
+  );
+
+  const mainCompletedTodayCount = useMemo(
+    () => mainTodayMissions.filter((m) => m.is_completed_today).length,
+    [mainTodayMissions]
+  );
+
+  const sideCompletedTodayCount = useMemo(
+    () => sideTodayMissions.filter((m) => m.is_completed_today).length,
+    [sideTodayMissions]
   );
 
   const earnedPointsToday = useMemo(() => {
@@ -130,9 +146,24 @@ export function DailyMissionManager({
     return syncedMissions;
   }, [syncedMissions, todayMissions, activeMissions, filter]);
 
-  const progressPercent =
-    todayMissions.length > 0
-      ? Math.round((completedTodayCount / todayMissions.length) * 100)
+  const filteredMainMissions = useMemo(
+    () => filteredMissions.filter((m) => m.mission_type !== "side"),
+    [filteredMissions]
+  );
+
+  const filteredSideMissions = useMemo(
+    () => filteredMissions.filter((m) => m.mission_type === "side"),
+    [filteredMissions]
+  );
+
+  const mainProgressPercent =
+    mainTodayMissions.length > 0
+      ? Math.round((mainCompletedTodayCount / mainTodayMissions.length) * 100)
+      : 0;
+
+  const sideProgressPercent =
+    sideTodayMissions.length > 0
+      ? Math.round((sideCompletedTodayCount / sideTodayMissions.length) * 100)
       : 0;
 
   const handleOpenCreate = () => {
@@ -148,6 +179,7 @@ export function DailyMissionManager({
   const handleFormSubmit = async (payload: {
     title: string;
     description?: string;
+    mission_type: MissionType;
     schedule_type: ScheduleType;
     schedule_days: number[];
     qualities: SelectedQualityInput[];
@@ -239,38 +271,62 @@ export function DailyMissionManager({
 
       {/* ── Summary Stats ── */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-        <div className="rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xs">
+        {/* ภารกิจหลักวันนี้ */}
+        <div className="rounded-2xl border border-emerald-200/80 bg-white/95 p-4 shadow-xs">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              ความคืบหน้าวันนี้
+            <span className="inline-flex items-center rounded-md bg-emerald-700 px-2 py-0.5 text-[11px] font-bold text-white">
+              ภารกิจหลักวันนี้
             </span>
             <CheckCircle2
               className={`w-4 h-4 ${
-                todayMissions.length > 0 &&
-                completedTodayCount === todayMissions.length
-                  ? "text-emerald-500"
-                  : "text-blue-500"
+                mainTodayMissions.length > 0 &&
+                mainCompletedTodayCount === mainTodayMissions.length
+                  ? "text-emerald-700"
+                  : "text-emerald-600/60"
               }`}
             />
           </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-slate-900">
-              {completedTodayCount}
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-emerald-800">
+              {mainCompletedTodayCount}
             </span>
             <span className="text-xs font-medium text-slate-400">
-              / {todayMissions.length} ภารกิจ
+              / {mainTodayMissions.length} ภารกิจ
             </span>
           </div>
-          <div className="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+          <div className="mt-2.5 h-1.5 w-full rounded-full bg-emerald-100 overflow-hidden">
             <div
-              className={`h-full rounded-full transition-all duration-300 ${
-                progressPercent === 100 ? "bg-emerald-500" : "bg-blue-500"
-              }`}
-              style={{ width: `${progressPercent}%` }}
+              className="h-full rounded-full bg-emerald-700 transition-all duration-300"
+              style={{ width: `${mainProgressPercent}%` }}
             />
           </div>
         </div>
 
+        {/* ภารกิจรองวันนี้ */}
+        <div className="rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xs">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 border border-slate-200">
+              ภารกิจรองวันนี้
+            </span>
+            <ListChecks className="w-4 h-4 text-slate-400" />
+          </div>
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-slate-800">
+              {sideCompletedTodayCount}
+            </span>
+            <span className="text-xs font-medium text-slate-400">
+              / {sideTodayMissions.length} ภารกิจ
+            </span>
+          </div>
+          <div className="mt-2.5 h-1.5 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div
+              className="h-full rounded-full bg-slate-400 transition-all duration-300"
+              style={{ width: `${sideProgressPercent}%` }}
+            />
+          </div>
+        </div>
+
+        {/* แต้มคุณสมบัติวันนี้ */}
         <div className="rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
@@ -278,32 +334,14 @@ export function DailyMissionManager({
             </span>
             <Sparkles className="w-4 h-4 text-amber-500" />
           </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-emerald-600">
+          <div className="mt-2.5 flex items-baseline gap-1.5">
+            <span className="text-2xl font-bold text-emerald-700">
               +{earnedPointsToday}
             </span>
             <span className="text-xs font-medium text-slate-400">แต้ม</span>
           </div>
           <p className="mt-2 text-[11px] text-slate-400">
-            เพิ่มเข้าสู่ระบบทักษะอัตโนมัติ
-          </p>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xs">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-slate-500">
-              ภารกิจทั้งหมด
-            </span>
-            <ListChecks className="w-4 h-4 text-slate-400" />
-          </div>
-          <div className="mt-2 flex items-baseline gap-1.5">
-            <span className="text-2xl font-bold text-slate-900">
-              {syncedMissions.length}
-            </span>
-            <span className="text-xs font-medium text-slate-400">รายการ</span>
-          </div>
-          <p className="mt-2 text-[11px] text-slate-400">
-            เปิดใช้งาน {activeMissions.length} • พักไว้{" "}
+            ทั้งหมด {syncedMissions.length} • เปิด {activeMissions.length} • พัก{" "}
             {syncedMissions.length - activeMissions.length}
           </p>
         </div>
@@ -368,12 +406,13 @@ export function DailyMissionManager({
           )}
         </div>
       ) : (
-        <div className="space-y-2.5">
-          {filteredMissions.map((mission) => {
+        (() => {
+          const renderMissionCard = (mission: DailyMission) => {
             const canCheckToday = mission.is_active && mission.is_scheduled_today;
             const done = mission.is_completed_today && canCheckToday;
             const isPending = pendingIds.has(mission.id);
             const scheduleLabel = formatScheduleLabel(mission);
+            const isMain = mission.mission_type !== "side";
 
             return (
               <div
@@ -424,6 +463,15 @@ export function DailyMissionManager({
                       >
                         {mission.title}
                       </h3>
+                      <span
+                        className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                          isMain
+                            ? "bg-emerald-700 text-white"
+                            : "bg-slate-100 text-slate-600 border border-slate-200"
+                        }`}
+                      >
+                        {isMain ? "ภารกิจหลัก" : "ภารกิจรอง"}
+                      </span>
                       <span className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground border border-border/60">
                         {mission.schedule_type === "daily" ? (
                           <Repeat className="w-2.5 h-2.5" />
@@ -538,8 +586,48 @@ export function DailyMissionManager({
                 </div>
               </div>
             );
-          })}
-        </div>
+          };
+
+          return (
+            <div className="space-y-6">
+              {filteredMainMissions.length > 0 && (
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white">
+                        ภารกิจหลัก
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {filteredMainMissions.length} รายการ
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-2.5">
+                    {filteredMainMissions.map(renderMissionCard)}
+                  </div>
+                </section>
+              )}
+
+              {filteredSideMissions.length > 0 && (
+                <section className="space-y-2.5">
+                  <div className="flex items-center justify-between px-1">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600 border border-slate-200">
+                        ภารกิจรอง
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {filteredSideMissions.length} รายการ
+                      </span>
+                    </div>
+                  </div>
+                  <div className="space-y-2.5">
+                    {filteredSideMissions.map(renderMissionCard)}
+                  </div>
+                </section>
+              )}
+            </div>
+          );
+        })()
       )}
 
       {/* Modal เพิ่ม/แก้ไขภารกิจ */}

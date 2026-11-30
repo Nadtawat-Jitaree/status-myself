@@ -5,7 +5,11 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { X, ListChecks, Loader2, Sparkles } from "lucide-react";
 import type { Quality, SelectedQualityInput } from "@/app/actions/qualities";
-import type { DailyMission, ScheduleType } from "@/app/actions/daily-missions";
+import type {
+  DailyMission,
+  MissionType,
+  ScheduleType,
+} from "@/app/actions/daily-missions";
 import { QualityPicker } from "./QualityPicker";
 import { Button } from "@/components/ui/button";
 
@@ -27,6 +31,7 @@ interface DailyMissionFormModalProps {
   onSubmit: (payload: {
     title: string;
     description?: string;
+    mission_type: MissionType;
     schedule_type: ScheduleType;
     schedule_days: number[];
     qualities: SelectedQualityInput[];
@@ -43,6 +48,7 @@ export function DailyMissionFormModal({
   const [mounted, setMounted] = useState(false);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [missionType, setMissionType] = useState<MissionType>("main");
   const [scheduleType, setScheduleType] = useState<ScheduleType>("daily");
   const [scheduleDays, setScheduleDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [selectedQualities, setSelectedQualities] = useState<SelectedQualityInput[]>([]);
@@ -58,6 +64,7 @@ export function DailyMissionFormModal({
     if (editingMission) {
       setTitle(editingMission.title);
       setDescription(editingMission.description || "");
+      setMissionType(editingMission.mission_type || "main");
       setScheduleType(editingMission.schedule_type || "daily");
       setScheduleDays(
         editingMission.schedule_days?.length
@@ -73,6 +80,7 @@ export function DailyMissionFormModal({
     } else {
       setTitle("");
       setDescription("");
+      setMissionType("main");
       setScheduleType("daily");
       setScheduleDays([1, 2, 3, 4, 5]);
       setSelectedQualities([]);
@@ -119,6 +127,7 @@ export function DailyMissionFormModal({
       await onSubmit({
         title: title.trim(),
         description: description.trim() || undefined,
+        mission_type: missionType,
         schedule_type: scheduleType,
         schedule_days:
           scheduleType === "daily" ? [0, 1, 2, 3, 4, 5, 6] : scheduleDays,
@@ -201,6 +210,50 @@ export function DailyMissionFormModal({
               maxLength={400}
               className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/15 transition-all resize-none"
             />
+          </div>
+
+          {/* ประเภทภารกิจ */}
+          <div className="rounded-xl border border-border bg-muted/20 p-3.5 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <label className="text-xs font-semibold text-foreground block">
+                  ประเภทภารกิจ
+                </label>
+                <span className="text-[11px] text-muted-foreground">
+                  {missionType === "main"
+                    ? "ภารกิจหลักที่โฟกัสเป็นสำคัญ"
+                    : "ภารกิจรอง ทำเสริมเมื่อมีเวลา"}
+                </span>
+              </div>
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-muted border border-border/60 gap-0.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setMissionType("main")}
+                  className={`h-7 px-3 text-xs font-semibold transition-colors ${
+                    missionType === "main"
+                      ? "bg-emerald-700 text-white hover:bg-emerald-800 hover:text-white shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  ภารกิจหลัก
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => setMissionType("side")}
+                  className={`h-7 px-3 text-xs font-semibold transition-colors ${
+                    missionType === "side"
+                      ? "bg-slate-200 text-slate-800 hover:bg-slate-300 hover:text-slate-900 shadow-xs"
+                      : "text-muted-foreground hover:text-foreground"
+                  }`}
+                >
+                  ภารกิจรอง
+                </Button>
+              </div>
+            </div>
           </div>
 
           {/* ประเภทวันแสดงภารกิจ */}

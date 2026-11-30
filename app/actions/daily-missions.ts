@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import type { SelectedQualityInput } from "./qualities";
 
 export type ScheduleType = "daily" | "weekdays";
+export type MissionType = "main" | "side";
 
 export interface DailyMissionQualityItem {
   quality_id: string;
@@ -20,6 +21,7 @@ export interface DailyMission {
   user_id: string;
   title: string;
   description: string | null;
+  mission_type: MissionType;
   schedule_type: ScheduleType;
   schedule_days: number[];
   is_active: boolean;
@@ -184,6 +186,8 @@ async function fetchMissionsWithDetails(
 
   return rawMissions.map((m) => {
     const completedAt = completionMap.get(m.id) ?? null;
+    const missionType: MissionType =
+      m.mission_type === "side" ? "side" : "main";
     const scheduleType: ScheduleType =
       m.schedule_type === "weekdays" ? "weekdays" : "daily";
     const scheduleDays: number[] = Array.isArray(m.schedule_days)
@@ -194,6 +198,7 @@ async function fetchMissionsWithDetails(
       user_id: m.user_id,
       title: m.title,
       description: m.description ?? null,
+      mission_type: missionType,
       schedule_type: scheduleType,
       schedule_days: scheduleDays,
       is_active: m.is_active,
@@ -255,6 +260,7 @@ export async function getAllDailyMissions(): Promise<{
 export async function createDailyMission(payload: {
   title: string;
   description?: string;
+  mission_type?: MissionType;
   schedule_type?: ScheduleType;
   schedule_days?: number[];
   qualities: SelectedQualityInput[];
@@ -265,6 +271,8 @@ export async function createDailyMission(payload: {
     throw new Error("กรุณาระบุชื่อภารกิจ");
   }
 
+  const missionType: MissionType =
+    payload.mission_type === "side" ? "side" : "main";
   const schedule = normalizeSchedule(payload.schedule_type, payload.schedule_days);
 
   const { data: existing } = await supabase
@@ -283,6 +291,7 @@ export async function createDailyMission(payload: {
         user_id: user.id,
         title: trimmedTitle,
         description: payload.description?.trim() || null,
+        mission_type: missionType,
         schedule_type: schedule.schedule_type,
         schedule_days: schedule.schedule_days,
         is_active: true,
@@ -322,6 +331,7 @@ export async function createDailyMission(payload: {
     success: true,
     data: created || {
       ...inserted,
+      mission_type: missionType,
       schedule_type: schedule.schedule_type,
       schedule_days: schedule.schedule_days,
       qualities: [],
@@ -344,6 +354,7 @@ export async function updateDailyMission(
   payload: {
     title: string;
     description?: string;
+    mission_type?: MissionType;
     schedule_type?: ScheduleType;
     schedule_days?: number[];
     is_active?: boolean;
@@ -356,11 +367,14 @@ export async function updateDailyMission(
     throw new Error("กรุณาระบุชื่อภารกิจ");
   }
 
+  const missionType: MissionType =
+    payload.mission_type === "side" ? "side" : "main";
   const schedule = normalizeSchedule(payload.schedule_type, payload.schedule_days);
 
   const updateFields: Record<string, unknown> = {
     title: trimmedTitle,
     description: payload.description?.trim() || null,
+    mission_type: missionType,
     schedule_type: schedule.schedule_type,
     schedule_days: schedule.schedule_days,
     updated_at: new Date().toISOString(),
