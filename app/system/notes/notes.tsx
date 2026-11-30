@@ -1406,7 +1406,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
             {noteType == "normal" && (
               <>
                 <Image
-                  src="/note.webp"
+                  src="/notes.webp"
                   alt="ทั่วไป"
                   width={40}
                   height={40}
@@ -1419,7 +1419,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
             {noteType == "school" && (
               <>
                 <Image
-                  src="/noteschool.webp"
+                  src="/UniversityNotes.webp"
                   alt="มหาลัย"
                   width={40}
                   height={40}

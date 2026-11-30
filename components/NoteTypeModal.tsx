@@ -59,7 +59,7 @@ export default function NoteTypeModal({
     {
       title: "โน้ตทั่วไป",
       href: "/system/notes/normal",
-      image: "/note.webp",
+      image: "/notes.webp",
       hoverBorder: "hover:border-blue-400",
       hoverBg: "hover:bg-blue-50/50 dark:hover:bg-blue-950/20",
       textColor: "group-hover:text-blue-600 dark:group-hover:text-blue-400",
@@ -67,7 +67,7 @@ export default function NoteTypeModal({
     {
       title: "โน้ตมหาวิทยาลัย",
       href: "/system/notes/school",
-      image: "/noteschool.webp",
+      image: "/UniversityNotes.webp",
       hoverBorder: "hover:border-emerald-400",
       hoverBg: "hover:bg-emerald-50/50 dark:hover:bg-emerald-950/20",
       textColor: "group-hover:text-emerald-600 dark:group-hover:text-emerald-400",
@@ -99,7 +99,7 @@ export default function NoteTypeModal({
     {
       title: "ภารกิจรายวัน",
       href: "/system/daily-quests",
-      image: null,
+      image: "/DailyMisson.webp",
       hoverBorder: "hover:border-teal-400",
       hoverBg: "hover:bg-teal-50/50 dark:hover:bg-teal-950/20",
       textColor: "group-hover:text-teal-600 dark:group-hover:text-teal-400",

@@ -14,7 +14,7 @@ export default function NoteCard() {
         className="group relative flex w-full max-w-sm flex-col items-center justify-center gap-5 overflow-hidden rounded-md border border-border bg-white p-10 shadow-sm"
       >
         <Image
-          src="/note.webp"
+          src="/notes.webp"
           alt="บันทึก"
           width={100}
           height={150}

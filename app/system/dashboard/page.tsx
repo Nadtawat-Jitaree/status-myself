@@ -738,7 +738,7 @@ async function DashboardData() {
             <div className="flex items-start justify-between">
               <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-100/80 p-2 text-blue-600">
                 <Image
-                  src="/note.webp"
+                  src="/notes.webp"
                   alt="โน้ตทั่วไป"
                   width={34}
                   height={34}
