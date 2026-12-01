@@ -151,7 +151,7 @@ export function FloatingDailyChecklist() {
   };
 
   return (
-    <div className="fixed top-[106px] md:top-[68px] right-3 sm:right-6 z-30 flex flex-col items-end">
+    <div className="fixed top-[106px] mt-4 md:mt-0 md:top-[68px] right-3 sm:right-6 z-30 flex flex-col items-end">
       {/* ── โหมดหุบ (Collapsed Pill) ── */}
       {!expanded ? (
         <Button

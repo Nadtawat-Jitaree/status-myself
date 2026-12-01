@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState, useMemo } from "react";
+import Image from "next/image";
 import {
   Quality,
   QualityTransaction,
@@ -185,16 +186,28 @@ export function QualityManager({
     <div className="w-full max-w-6xl mx-auto space-y-6 pb-12">
       {/* Top Header Card — สไตล์คลีนแบบเดียวกับ Dashboard */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 sm:p-6 rounded-2xl border border-border bg-card">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-            <Sparkles className="w-3.5 h-3.5" /> ระบบพัฒนาตนเอง & แต้มทักษะ
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-indigo-100/80 dark:bg-indigo-950/50 p-2 border border-indigo-200/60 dark:border-indigo-800/40">
+            <Image
+              src="/skills.png"
+              alt="ทักษะ & สถิติแต้ม"
+              width={44}
+              height={44}
+              className="w-9 h-9 sm:w-11 sm:h-11 object-contain"
+              unoptimized
+            />
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            ทักษะ & สถิติแต้ม
-          </h1>
-          <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
-            ตั้งค่าทักษะที่ต้องการฝึกฝน แล้วเลือกรับแต้มตอนเขียนโน้ตเพื่อบันทึกการเติบโต
-          </p>
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
+              <Sparkles className="w-3.5 h-3.5" /> ระบบพัฒนาตนเอง & แต้มทักษะ
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              ทักษะ & สถิติแต้ม
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-xl">
+              ตั้งค่าทักษะที่ต้องการฝึกฝน แล้วเลือกรับแต้มตอนเขียนโน้ตเพื่อบันทึกการเติบโต
+            </p>
+          </div>
         </div>
 
         {/* Card แสดงแต้มรวม */}

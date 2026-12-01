@@ -43,6 +43,45 @@ function isSafeWebUrl(value: string): boolean {
   }
 }
 
+const BLOCK_CONTAINER_TAGS = new Set([
+  "blockquote",
+  "div",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "hr",
+  "li",
+  "ol",
+  "p",
+  "pre",
+  "ul",
+]);
+
+function isBlockElement(node: Node): node is HTMLElement {
+  if (node.nodeType !== Node.ELEMENT_NODE) return false;
+  const el = node as HTMLElement;
+  return BLOCK_CONTAINER_TAGS.has(el.tagName.toLowerCase()) || el.classList.contains("note-check-item");
+}
+
+function hasVisibleNodeContent(el: Element): boolean {
+  return Boolean(el.textContent?.replace(/\u00a0/g, " ").trim() || el.querySelector("img, hr"));
+}
+
+function createEditorParagraph(innerHtml?: string): HTMLParagraphElement {
+  const p = document.createElement("p");
+  if (innerHtml && innerHtml !== "<br>") {
+    p.className = "my-0.5 leading-relaxed";
+    p.innerHTML = innerHtml;
+  } else {
+    p.className = "my-0.5";
+    p.innerHTML = "<br>";
+  }
+  return p;
+}
+
 function sanitizeEditorHtml(html: string): string {
   const template = document.createElement("template");
   template.innerHTML = html;
@@ -56,9 +95,51 @@ function sanitizeEditorHtml(html: string): string {
 
       const element = child as HTMLElement;
       const tag = element.tagName.toLowerCase();
+
+      // Convert CSS white-space: pre* line breaks into <br> before styles are stripped
+      if (tag !== "pre") {
+        const whiteSpace = element.style?.whiteSpace?.toLowerCase() || "";
+        if (whiteSpace === "pre" || whiteSpace === "pre-wrap" || whiteSpace === "pre-line") {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+          const textNodes: Text[] = [];
+          let current = walker.nextNode();
+          while (current) {
+            textNodes.push(current as Text);
+            current = walker.nextNode();
+          }
+          textNodes.forEach((textNode) => {
+            const raw = textNode.textContent || "";
+            if (!/\r?\n/.test(raw)) return;
+            const frag = document.createDocumentFragment();
+            const parts = raw.split(/\r?\n/);
+            parts.forEach((part, idx) => {
+              if (part) frag.appendChild(document.createTextNode(part));
+              if (idx < parts.length - 1) frag.appendChild(document.createElement("br"));
+            });
+            textNode.replaceWith(frag);
+          });
+        }
+      }
+
       if (!ALLOWED_EDITOR_TAGS.has(tag)) {
         if (["script", "style", "iframe", "object", "embed", "svg", "math"].includes(tag)) {
           element.remove();
+        } else if (tag === "tr") {
+          cleanNode(element);
+          const rowDiv = document.createElement("div");
+          rowDiv.replaceChildren(...Array.from(element.childNodes));
+          element.replaceWith(rowDiv);
+        } else if (tag === "td" || tag === "th") {
+          cleanNode(element);
+          const hasNextCell = Boolean(element.nextElementSibling);
+          const cellChildren = Array.from(element.childNodes);
+          if (hasNextCell) cellChildren.push(document.createTextNode(" "));
+          element.replaceWith(...cellChildren);
+        } else if (["section", "article", "aside", "header", "footer", "main", "dt", "dd", "figcaption"].includes(tag)) {
+          cleanNode(element);
+          const wrapperDiv = document.createElement("div");
+          wrapperDiv.replaceChildren(...Array.from(element.childNodes));
+          element.replaceWith(wrapperDiv);
         } else {
           cleanNode(element);
           element.replaceWith(...Array.from(element.childNodes));
@@ -110,13 +191,14 @@ function escapeHtml(text: string): string {
 /**
  * Converts Markdown string to HTML for the contenteditable area
  */
-function markdownToHtml(md: string): string {
+function markdownToHtml(md: string, allowRawHtml: boolean = true): string {
   if (!md) return "";
 
-  const sanitized = md.replace(/<span[^>]*>\s*<\/span>/gi, "").trim();
+  const normalized = md.replace(/\r\n?/g, "\n");
+  const sanitized = (allowRawHtml ? normalized.replace(/<span[^>]*>\s*<\/span>/gi, "") : normalized).trim();
   if (!sanitized) return "";
 
-  if (/<(?:blockquote|div|h[1-6]|hr|li|ol|p|pre|ul)\b/i.test(sanitized)) {
+  if (allowRawHtml && /<(?:blockquote|div|h[1-6]|hr|li|ol|p|pre|ul)\b/i.test(sanitized)) {
     return sanitizeEditorHtml(sanitized);
   }
 
@@ -377,9 +459,11 @@ function htmlToMarkdown(html: string): string {
 
   const lines: string[] = [];
 
-  function processNode(node: Node) {
+  function processNode(node: Node): string | undefined {
     if (node.nodeType === Node.TEXT_NODE) {
-      return node.textContent || "";
+      const raw = node.textContent || "";
+      if (/^[\r\n\t ]*$/.test(raw)) return undefined;
+      return raw.replace(/\r?\n+/g, " ").trim();
     }
     if (node.nodeType !== Node.ELEMENT_NODE) {
       return "";
@@ -439,12 +523,43 @@ function htmlToMarkdown(html: string): string {
       return `• ${processInline(el).trim()}`;
     }
 
-    // Paragraph or generic block
+    // Paragraph or generic block — recurse if it wraps nested block elements
     if (tagName === "p" || tagName === "div") {
+      if (Array.from(el.children).some((child) => isBlockElement(child))) {
+        collectBlockLines(el);
+        return undefined;
+      }
       return processInline(el).trim();
     }
 
     return processInline(el);
+  }
+
+  function collectBlockLines(container: Node) {
+    let inlineBuffer = "";
+    const flushInline = () => {
+      const trimmed = inlineBuffer.trim();
+      if (trimmed) lines.push(trimmed);
+      inlineBuffer = "";
+    };
+
+    container.childNodes.forEach((child) => {
+      if (isBlockElement(child)) {
+        flushInline();
+        const line = processNode(child);
+        if (line !== undefined) lines.push(line);
+      } else if (child.nodeType === Node.TEXT_NODE) {
+        inlineBuffer += (child.textContent || "").replace(/\r?\n+/g, " ");
+      } else if (child.nodeType === Node.ELEMENT_NODE) {
+        const childEl = child as HTMLElement;
+        if (childEl.tagName.toLowerCase() === "br") {
+          inlineBuffer += "\n";
+        } else {
+          inlineBuffer += processInline(childEl);
+        }
+      }
+    });
+    flushInline();
   }
 
   function processList(list: HTMLOListElement | HTMLUListElement, depth: number) {
@@ -468,7 +583,7 @@ function htmlToMarkdown(html: string): string {
     let result = "";
     el.childNodes.forEach((child) => {
       if (child.nodeType === Node.TEXT_NODE) {
-        result += child.textContent || "";
+        result += (child.textContent || "").replace(/\r?\n+/g, " ");
       } else if (child.nodeType === Node.ELEMENT_NODE) {
         const childEl = child as HTMLElement;
         const tag = childEl.tagName.toLowerCase();
@@ -551,13 +666,7 @@ function htmlToMarkdown(html: string): string {
     return result;
   }
 
-  for (let i = 0; i < tempDiv.childNodes.length; i++) {
-    const child = tempDiv.childNodes[i];
-    const line = processNode(child);
-    if (line !== undefined) {
-      lines.push(line);
-    }
-  }
+  collectBlockLines(tempDiv);
 
   let finalMd = lines.join("\n").trim();
   // Strip any empty spans that might remain
@@ -1724,24 +1833,362 @@ export default function RichNoteEditor({
     const clipboard = e.clipboardData;
     const clipboardHtml = clipboard.getData("text/html");
     const plainText = clipboard.getData("text/plain");
-    const html = clipboardHtml
-      ? sanitizeEditorHtml(clipboardHtml)
-      : sanitizeEditorHtml(markdownToHtml(plainText));
-    const template = document.createElement("template");
-    template.innerHTML = html || escapeHtml(plainText).replace(/\r?\n/g, "<br>");
-    const fragment = template.content;
-    if (!fragment.hasChildNodes()) return;
+    const normalizedPlain = plainText.replace(/\r\n?/g, "\n");
 
     const range = selection.getRangeAt(0);
     if (!editor.contains(range.commonAncestorContainer)) return;
-    range.deleteContents();
-    const lastInsertedNode = fragment.lastChild;
-    range.insertNode(fragment);
-    if (lastInsertedNode) {
-      range.setStartAfter(lastInsertedNode);
+
+    // Inside a code block (<pre>), paste plain text verbatim with line breaks
+    const startEl =
+      range.startContainer.nodeType === Node.ELEMENT_NODE
+        ? (range.startContainer as HTMLElement)
+        : range.startContainer.parentElement;
+    const preEl = startEl?.closest("pre");
+    if (preEl && editor.contains(preEl)) {
+      range.deleteContents();
+      const textNode = document.createTextNode(normalizedPlain);
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
       range.collapse(true);
       selection.removeAllRanges();
       selection.addRange(range);
+      updateActiveFormats();
+      triggerChange();
+      return;
+    }
+
+    const buildNormalizedPasteBlocks = (): HTMLElement[] => {
+      const sourceTemplate = document.createElement("template");
+      const isFromOwnNoteUi =
+        Boolean(clipboardHtml) &&
+        /class="[^"]*(?:note-check-item|note-code-block|note-content|my-0\.5 leading-relaxed)[^"]*"/i.test(
+          clipboardHtml,
+        );
+      const hasParagraphGapInPlain = /\r?\n\s*\r?\n/.test(plainText);
+
+      if (clipboardHtml) {
+        sourceTemplate.innerHTML = sanitizeEditorHtml(clipboardHtml);
+      } else {
+        sourceTemplate.innerHTML = sanitizeEditorHtml(markdownToHtml(normalizedPlain, false));
+      }
+
+      type PasteBlockEntry = {
+        node: HTMLElement;
+        paragraphGroupId: number | null;
+      };
+      const entries: PasteBlockEntry[] = [];
+      let nextParagraphGroupId = 1;
+
+      const splitInlineByBr = (inlineNodes: Node[], paragraphGroupId: number | null) => {
+        const segments: Node[][] = [[]];
+        inlineNodes.forEach((node) => {
+          if (node.nodeType === Node.ELEMENT_NODE && (node as HTMLElement).tagName.toLowerCase() === "br") {
+            segments.push([]);
+          } else {
+            if (node.nodeType === Node.TEXT_NODE) {
+              const cleaned = (node.textContent || "").replace(/\r?\n+/g, " ");
+              if (!cleaned) return;
+              segments[segments.length - 1].push(document.createTextNode(cleaned));
+            } else {
+              segments[segments.length - 1].push(node.cloneNode(true));
+            }
+          }
+        });
+
+        // Strip trailing empty segment created by a placeholder <br> at the end of a <p>/<div>
+        if (segments.length > 1) {
+          const lastSeg = segments[segments.length - 1];
+          const lastHasContent = lastSeg.some((n) =>
+            n.nodeType === Node.TEXT_NODE
+              ? Boolean(n.textContent?.replace(/\u00a0/g, " ").trim())
+              : hasVisibleNodeContent(n as Element),
+          );
+          if (!lastHasContent) {
+            segments.pop();
+          }
+        }
+
+        segments.forEach((seg) => {
+          const p = document.createElement("p");
+          seg.forEach((n) => p.appendChild(n));
+          if (hasVisibleNodeContent(p)) {
+            p.className = "my-0.5 leading-relaxed";
+          } else {
+            p.className = "my-0.5";
+            p.innerHTML = "<br>";
+          }
+          entries.push({ node: p, paragraphGroupId });
+        });
+      };
+
+      const hasNestedBlock = (node: Node): boolean => {
+        if (node.nodeType !== Node.ELEMENT_NODE) return false;
+        const el = node as HTMLElement;
+        return Array.from(el.children).some(
+          (child) => isBlockElement(child) || hasNestedBlock(child),
+        );
+      };
+
+      const flattenContainer = (container: Node) => {
+        let inlineBuf: Node[] = [];
+        const flushInline = () => {
+          if (inlineBuf.length === 0) return;
+          const hasNonWhitespace = inlineBuf.some((n) =>
+            n.nodeType === Node.TEXT_NODE
+              ? Boolean(n.textContent?.replace(/[\r\n\t ]+/g, ""))
+              : true,
+          );
+          if (hasNonWhitespace) {
+            splitInlineByBr(inlineBuf, null);
+          }
+          inlineBuf = [];
+        };
+
+        Array.from(container.childNodes).forEach((child) => {
+          if (isBlockElement(child)) {
+            flushInline();
+            const tag = child.tagName.toLowerCase();
+            if ((tag === "p" || tag === "div") && !child.classList.contains("note-check-item")) {
+              if (Array.from(child.children).some((c) => isBlockElement(c) || hasNestedBlock(c))) {
+                flattenContainer(child);
+              } else if (!hasVisibleNodeContent(child)) {
+                entries.push({ node: createEditorParagraph(), paragraphGroupId: null });
+              } else {
+                const groupId = tag === "p" ? nextParagraphGroupId++ : null;
+                splitInlineByBr(Array.from(child.childNodes), groupId);
+              }
+            } else {
+              entries.push({ node: child.cloneNode(true) as HTMLElement, paragraphGroupId: null });
+            }
+          } else if (child.nodeType === Node.ELEMENT_NODE && hasNestedBlock(child)) {
+            flushInline();
+            flattenContainer(child);
+          } else {
+            inlineBuf.push(child);
+          }
+        });
+        flushInline();
+      };
+
+      flattenContainer(sourceTemplate.content);
+
+      // Preserve paragraph spacing when external HTML separates paragraphs via <p> margins instead of <p><br></p>
+      const result: HTMLElement[] = [];
+      for (let i = 0; i < entries.length; i++) {
+        const curr = entries[i];
+        result.push(curr.node);
+        const next = entries[i + 1];
+        if (
+          next &&
+          clipboardHtml &&
+          !isFromOwnNoteUi &&
+          hasParagraphGapInPlain &&
+          curr.paragraphGroupId !== null &&
+          next.paragraphGroupId !== null &&
+          curr.paragraphGroupId !== next.paragraphGroupId &&
+          hasVisibleNodeContent(curr.node) &&
+          hasVisibleNodeContent(next.node)
+        ) {
+          result.push(createEditorParagraph());
+        }
+      }
+      return result;
+    };
+
+    let pastedNodes = buildNormalizedPasteBlocks();
+    if (pastedNodes.length === 0 && normalizedPlain) {
+      const fallbackTemplate = document.createElement("template");
+      fallbackTemplate.innerHTML = sanitizeEditorHtml(markdownToHtml(normalizedPlain, false));
+      pastedNodes = Array.from(fallbackTemplate.content.children).filter(
+        (el): el is HTMLElement => el instanceof HTMLElement,
+      );
+    }
+
+    if (pastedNodes.length === 0) {
+      if (!plainText) return;
+      range.deleteContents();
+      const textNode = document.createTextNode(plainText);
+      range.insertNode(textNode);
+      range.setStartAfter(textNode);
+      range.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(range);
+      updateActiveFormats();
+      triggerChange();
+      return;
+    }
+
+    const isSingleInline =
+      pastedNodes.length === 1 &&
+      pastedNodes[0].tagName.toLowerCase() === "p" &&
+      !/\n/.test(normalizedPlain.trim()) &&
+      !/^(?:#{1,6}\s|>|\s*[-*•]\s|\s*\d+[.)]\s|```|---)/.test(normalizedPlain.trim()) &&
+      !/<(?:h[1-6]|ul|ol|blockquote|pre|hr|br)\b/i.test(clipboardHtml || "");
+
+    const currentBlock = startEl?.closest(
+      "p, div:not(.rich-note-editor), h1, h2, h3, h4, h5, h6, blockquote, li",
+    ) as HTMLElement | null;
+    const validBlock = currentBlock && editor.contains(currentBlock) ? currentBlock : null;
+
+    range.deleteContents();
+
+    if (isSingleInline && validBlock) {
+      const inlineFrag = document.createDocumentFragment();
+      Array.from(pastedNodes[0].childNodes).forEach((n) => inlineFrag.appendChild(n));
+      const lastInline = inlineFrag.lastChild;
+      if (lastInline) {
+        range.insertNode(inlineFrag);
+        range.setStartAfter(lastInline);
+        range.collapse(true);
+        selection.removeAllRanges();
+        selection.addRange(range);
+      }
+      updateActiveFormats();
+      triggerChange();
+      return;
+    }
+
+    const fragmentHasVisible = (frag: DocumentFragment): boolean =>
+      Array.from(frag.childNodes).some((n) =>
+        n.nodeType === Node.TEXT_NODE
+          ? Boolean(n.textContent?.replace(/\u00a0/g, " ").trim())
+          : hasVisibleNodeContent(n as Element),
+      );
+
+    const placeCaretAfterNode = (target: Node) => {
+      const caretRange = document.createRange();
+      caretRange.setStartAfter(target);
+      caretRange.collapse(true);
+      selection.removeAllRanges();
+      selection.addRange(caretRange);
+    };
+
+    const appendTrailingAndPlaceCaret = (
+      lastBlock: HTMLElement,
+      rightContent: DocumentFragment | null,
+      fallbackInlineTarget: Node | null = null,
+    ) => {
+      if (rightContent && fragmentHasVisible(rightContent)) {
+        if (lastBlock.tagName.toLowerCase() === "p") {
+          const marker = document.createTextNode("");
+          if (!hasVisibleNodeContent(lastBlock)) lastBlock.innerHTML = "";
+          lastBlock.className = "my-0.5 leading-relaxed";
+          lastBlock.appendChild(marker);
+          Array.from(rightContent.childNodes).forEach((n) => lastBlock.appendChild(n));
+          placeCaretAfterNode(marker);
+        } else {
+          const trailingP = createEditorParagraph();
+          trailingP.className = "my-0.5 leading-relaxed";
+          trailingP.replaceChildren(...Array.from(rightContent.childNodes));
+          lastBlock.after(trailingP);
+          placeCaretAtStart(trailingP);
+        }
+      } else if (fallbackInlineTarget) {
+        placeCaretAfterNode(fallbackInlineTarget);
+      } else {
+        placeCaretAtEnd(lastBlock);
+      }
+    };
+
+    const insertNodesAfterAnchor = (anchorRef: HTMLElement | null, nodes: HTMLElement[]) => {
+      if (nodes.length === 0) return;
+      if (anchorRef) {
+        let cursor: HTMLElement = anchorRef;
+        nodes.forEach((n) => {
+          cursor.after(n);
+          cursor = n;
+        });
+      } else {
+        const frag = document.createDocumentFragment();
+        nodes.forEach((n) => frag.appendChild(n));
+        range.insertNode(frag);
+      }
+    };
+
+    if (!validBlock) {
+      insertNodesAfterAnchor(null, pastedNodes);
+      placeCaretAtEnd(pastedNodes[pastedNodes.length - 1]);
+    } else if (validBlock.classList.contains("note-check-item") || validBlock.tagName.toLowerCase() === "li") {
+      const isChecklist = validBlock.classList.contains("note-check-item");
+      const editContainer = isChecklist
+        ? (validBlock.querySelector(".note-check-text") as HTMLElement | null)
+        : validBlock;
+      const rightContent =
+        editContainer && editContainer.contains(range.startContainer) && editContainer.contains(range.endContainer)
+          ? splitEditableContent(editContainer, range)
+          : null;
+      const beforeEmpty = !editContainer || !hasVisibleNodeContent(editContainer);
+      const afterHasContent = Boolean(rightContent && fragmentHasVisible(rightContent));
+
+      const listOrItemAnchor = isChecklist
+        ? validBlock
+        : (validBlock.parentElement?.tagName.toLowerCase() === "ul" ||
+          validBlock.parentElement?.tagName.toLowerCase() === "ol"
+            ? validBlock.parentElement
+            : validBlock);
+
+      if (beforeEmpty && !afterHasContent) {
+        if (isChecklist || listOrItemAnchor === validBlock) {
+          pastedNodes.forEach((n) => validBlock.before(n));
+          validBlock.remove();
+        } else if (listOrItemAnchor.children.length <= 1) {
+          pastedNodes.forEach((n) => listOrItemAnchor.before(n));
+          listOrItemAnchor.remove();
+        } else {
+          validBlock.remove();
+          insertNodesAfterAnchor(listOrItemAnchor, pastedNodes);
+        }
+        placeCaretAtEnd(pastedNodes[pastedNodes.length - 1]);
+      } else {
+        insertNodesAfterAnchor(listOrItemAnchor, pastedNodes);
+        appendTrailingAndPlaceCaret(pastedNodes[pastedNodes.length - 1], rightContent);
+      }
+    } else if (!hasVisibleNodeContent(validBlock)) {
+      pastedNodes.forEach((n) => validBlock.before(n));
+      validBlock.remove();
+      placeCaretAtEnd(pastedNodes[pastedNodes.length - 1]);
+    } else {
+      const rightContent =
+        validBlock.contains(range.startContainer) && validBlock.contains(range.endContainer)
+          ? splitEditableContent(validBlock, range)
+          : null;
+      const beforeEmpty = !hasVisibleNodeContent(validBlock);
+
+      if (beforeEmpty) {
+        pastedNodes.forEach((n) => validBlock.before(n));
+        validBlock.remove();
+        appendTrailingAndPlaceCaret(pastedNodes[pastedNodes.length - 1], rightContent);
+      } else {
+        const firstIsP =
+          pastedNodes[0].tagName.toLowerCase() === "p" &&
+          validBlock.tagName.toLowerCase() === "p";
+        let anchorBlock: HTMLElement = validBlock;
+        let remainingNodes = pastedNodes;
+        let caretTargetNode: Node | null = null;
+
+        if (firstIsP) {
+          if (
+            validBlock.lastChild &&
+            validBlock.lastChild.nodeType === Node.ELEMENT_NODE &&
+            (validBlock.lastChild as HTMLElement).tagName.toLowerCase() === "br"
+          ) {
+            validBlock.lastChild.remove();
+          }
+          Array.from(pastedNodes[0].childNodes).forEach((n) => {
+            validBlock.appendChild(n);
+            caretTargetNode = n;
+          });
+          remainingNodes = pastedNodes.slice(1);
+        }
+
+        if (remainingNodes.length > 0) {
+          insertNodesAfterAnchor(anchorBlock, remainingNodes);
+          anchorBlock = remainingNodes[remainingNodes.length - 1];
+          caretTargetNode = null;
+        }
+
+        appendTrailingAndPlaceCaret(anchorBlock, rightContent, caretTargetNode);
+      }
     }
 
     updateActiveFormats();

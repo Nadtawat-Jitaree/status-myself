@@ -179,6 +179,7 @@ function NoteContentRendererComponent({
 }: NoteContentRendererProps) {
   // Clean empty spans and excessive blank lines before rendering
   const cleanedContent = (content || "")
+    .replace(/\r\n?/g, "\n")
     .replace(/<span[^>]*>\s*<\/span>/gi, "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import Swal from "sweetalert2";
 import {
   CalendarDays,
@@ -247,15 +248,27 @@ export function DailyMissionManager({
     <div className="mx-auto max-w-5xl pb-16 space-y-6">
       {/* ── Header ── */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-5 sm:p-6 rounded-2xl border border-border bg-card">
-        <div className="space-y-1">
-          <div className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground border border-border mb-1">
-            <Repeat className="w-3.5 h-3.5" />
-            <span>ทำซ้ำทุกวัน • รีเซ็ตอัตโนมัติ</span>
+        <div className="flex items-start sm:items-center gap-3.5">
+          <div className="flex h-12 w-12 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-2xl bg-teal-100/80 dark:bg-teal-950/50 p-2 border border-teal-200/60 dark:border-teal-800/40">
+            <Image
+              src="/DailyMisson.webp"
+              alt="ภารกิจรายวัน"
+              width={44}
+              height={44}
+              className="w-9 h-9 sm:w-11 sm:h-11 object-contain"
+              unoptimized
+            />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            ภารกิจรายวัน
-          </h1>
-          <p className="text-xs text-muted-foreground">{formattedDate}</p>
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-1.5 rounded-md bg-muted px-2.5 py-1 text-[11px] font-semibold text-muted-foreground border border-border mb-1">
+              <Repeat className="w-3.5 h-3.5" />
+              <span>ทำซ้ำทุกวัน • รีเซ็ตอัตโนมัติ</span>
+            </div>
+            <h1 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
+              ภารกิจรายวัน
+            </h1>
+            <p className="text-xs text-muted-foreground">{formattedDate}</p>
+          </div>
         </div>
 
         <Button
