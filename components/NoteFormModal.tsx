@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +10,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { createClient } from "@/lib/supabase/client";
 import {
   Folder,

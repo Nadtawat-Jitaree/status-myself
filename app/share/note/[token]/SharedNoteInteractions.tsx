@@ -7,7 +7,7 @@ import { ReactionButtons } from "@/components/ReactionButtons";
 import { CommentSection } from "@/components/CommentSection";
 import Link from "next/link";
 import { MessagesSquare, Share2, ArrowLeft, ExternalLink } from "lucide-react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 
 interface SharedNoteInteractionsProps {
   noteId: string;

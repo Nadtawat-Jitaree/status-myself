@@ -1,10 +1,10 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useTransition } from "react";
 import { ThumbsUp, ThumbsDown } from "lucide-react";
 import { toggleNoteReaction } from "@/app/actions/board";
 import { cn } from "@/lib/utils";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { useRouter } from "next/navigation";
 
 interface ReactionButtonsProps {

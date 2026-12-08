@@ -1,4 +1,4 @@
-"use client"
+﻿"use client"
 
 import React, { useState, useEffect, useTransition } from 'react'
 import { createPortal } from 'react-dom'
@@ -23,7 +23,7 @@ import {
   Tag as TagIcon,
   AlertCircle
 } from 'lucide-react'
-import Swal from 'sweetalert2'
+import Swal from "@/lib/swal"
 import {
   DailyLog,
   LogItem,

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { X, SquareKanban, Lock, Crown, ChevronRight, ListChecks } from "lucide-react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { getUserSubscriptionAction } from "@/app/actions/subscription";
 import type { SubscriptionInfo } from "@/lib/subscription-types";
 

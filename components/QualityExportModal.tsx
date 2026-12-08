@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -21,7 +21,7 @@ import {
   Image as ImageIcon,
   Loader2,
 } from "lucide-react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 
 interface QualityExportModalProps {
   isOpen: boolean;

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useRef, useTransition } from "react";
 import { ProfileRecord, updateProfile, uploadAvatarFile } from "@/app/actions/profile";
@@ -26,7 +26,7 @@ import {
   ExternalLink,
   Loader2,
 } from "lucide-react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { useRouter } from "next/navigation";
 
 interface ProfileFormClientProps {

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -16,7 +16,7 @@ import {
   Flame,
   ChevronDown,
 } from "lucide-react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import type { SubscriptionInfo } from "@/lib/subscription-types";
 
 interface SubscriptionClientProps {

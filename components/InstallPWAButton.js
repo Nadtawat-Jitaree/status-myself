@@ -1,7 +1,7 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { Button } from "@/components/ui/button";
 export default function InstallPWAButton() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -15,7 +15,7 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import {
   toggleShareNote,
   regenerateNoteShareToken,

@@ -63,7 +63,7 @@ import {
   DropResult,
 } from "@hello-pangea/dnd";
 
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 
 export default function ProjectClient({
   project,

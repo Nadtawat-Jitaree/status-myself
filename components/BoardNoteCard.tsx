@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -14,7 +14,7 @@ import { ReactionButtons } from "./ReactionButtons";
 import NoteContentRenderer from "./NoteContentRenderer";
 import { NoteFormModal, NoteCategoryItem } from "./NoteFormModal";
 import { Quality } from "@/app/actions/qualities";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import {
   Calendar,
   MessageCircle,

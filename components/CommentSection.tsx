@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import React, { useState, useEffect, useTransition } from "react";
 import {
@@ -10,7 +10,7 @@ import {
 import { AvatarDisplay } from "./AvatarDisplay";
 import { UserProfileModal, UserProfileData } from "./UserProfileModal";
 import { Send, Trash2, MessageCircle, CornerDownRight } from "lucide-react";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { useRouter } from "next/navigation";
 
 interface CommentSectionProps {

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import Image from "next/image";
 
 import { useEffect, useState, useMemo, useRef } from "react";
@@ -33,7 +33,7 @@ import {
   CardDescription,
 } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { createClient } from "@/lib/supabase/client";
 import {
   Pin,

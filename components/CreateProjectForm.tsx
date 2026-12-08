@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import { Plus, Loader2, Target, ChevronDown, ChevronUp,  Save } from "lucide-react";
 import { createProject } from "@/app/actions/projects";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import { Button } from "@/components/ui/button";
 
 export default function CreateProjectForm() {

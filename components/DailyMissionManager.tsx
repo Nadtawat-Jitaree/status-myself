@@ -1,8 +1,8 @@
-"use client";
+﻿"use client";
 
 import React, { useMemo, useState } from "react";
 import Image from "next/image";
-import Swal from "sweetalert2";
+import Swal from "@/lib/swal";
 import {
   CalendarDays,
   Check,
