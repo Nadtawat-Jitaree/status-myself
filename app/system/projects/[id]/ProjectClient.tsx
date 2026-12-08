@@ -12,6 +12,7 @@ import {
   updateTaskDetails,
   reorderTasks,
   updateProjectTarget,
+  togglePinProject,
 } from "@/app/actions/projects";
 import { QualityPicker } from "@/components/QualityPicker";
 import { QualityIconRenderer } from "@/lib/lucide-icons";
@@ -44,6 +45,7 @@ import {
   Maximize2,
   Minimize2,
   Sparkles,
+  Pin,
 } from "lucide-react";
 
 import {
@@ -71,6 +73,8 @@ export default function ProjectClient({
   availableQualities?: any[];
 }) {
   const [isEditing, setIsEditing] = useState(false);
+  const [isPinned, setIsPinned] = useState<boolean>(Boolean(project.is_pinned));
+  const [isTogglingPin, setIsTogglingPin] = useState(false);
   const [editingTaskId, setEditingTaskId] = useState<string | null>(null);
   const [tasks, setTasks] = useState<any[]>(project.tasks || []);
   const [isMounted, setIsMounted] = useState(false);
@@ -247,6 +251,34 @@ export default function ProjectClient({
       });
     } finally {
       setIsAddingTask(false);
+    }
+  };
+
+  const handleTogglePinProject = async () => {
+    if (isTogglingPin) return;
+    const prevPinned = isPinned;
+    const nextPinned = !prevPinned;
+    setIsPinned(nextPinned);
+    setIsTogglingPin(true);
+    try {
+      await togglePinProject(project.id, nextPinned);
+      Swal.fire({
+        toast: true,
+        position: "top-end",
+        icon: "success",
+        title: nextPinned ? "ปักหมุด Focus Project แล้ว" : "ยกเลิกการปักหมุดแล้ว",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (error: any) {
+      setIsPinned(prevPinned);
+      Swal.fire({
+        icon: "error",
+        title: "ปักหมุดไม่สำเร็จ",
+        text: error?.message || "กรุณาลองใหม่อีกครั้ง",
+      });
+    } finally {
+      setIsTogglingPin(false);
     }
   };
 
@@ -788,15 +820,36 @@ export default function ProjectClient({
             <div className="space-y-6">
               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                 <div>
-                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-                    {project.name}
-                  </h1>
+                  <div className="flex items-center gap-2.5 flex-wrap">
+                    <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+                      {project.name}
+                    </h1>
+                    {isPinned && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                        <Pin className="h-3 w-3 fill-amber-500" />
+                        Focus Project
+                      </span>
+                    )}
+                  </div>
                   <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
                     {project.description || "ไม่มีรายละเอียด"}
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <button
+                    type="button"
+                    disabled={isTogglingPin}
+                    onClick={handleTogglePinProject}
+                    className={`inline-flex items-center gap-1.5 rounded-md border px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer disabled:opacity-50 ${
+                      isPinned
+                        ? "border-amber-300 bg-amber-50 text-amber-700 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/50 dark:text-amber-300"
+                        : "bg-background hover:bg-muted text-foreground"
+                    }`}
+                  >
+                    <Pin className={`h-3.5 w-3.5 ${isPinned ? "fill-amber-500 text-amber-500" : ""}`} />
+                    {isPinned ? "ปักหมุด Focus อยู่" : "ปักหมุด Focus"}
+                  </button>
                   <button
                     onClick={() => setIsEditing(true)}
                     className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3.5 py-2 text-xs font-semibold hover:bg-muted"

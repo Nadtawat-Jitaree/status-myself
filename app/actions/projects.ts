@@ -21,6 +21,7 @@ export interface ProjectSummary {
   due_date?: string | null;
   target_count?: number | null;
   target_label?: string | null;
+  is_pinned?: boolean;
   taskSummary: {
     total: number;
     done: number;
@@ -30,6 +31,7 @@ export interface ProjectSummary {
 
 export interface ProjectsPagedResponse {
   projects: ProjectSummary[];
+  pinnedProjects: ProjectSummary[];
   totalCount: number;
   totalPages: number;
   currentPage: number;
@@ -82,23 +84,7 @@ export async function getProjectsPaginated(params: {
   });
 
   // ─── 2. Build Query โปรเจกต์ตามหน้าและ filter ───
-  let query = supabase
-    .from('projects')
-    .select('id, name, description, created_at, due_date, target_count, target_label, tasks(id, status)', { count: 'exact' })
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false });
-
-  // Filter: Search
-  if (params.search?.trim()) {
-    const s = params.search.trim();
-    query = (query as any).or(`name.ilike.%${s}%,description.ilike.%${s}%`);
-  }
-
-  const { data, count, error } = await query.range(offset, offset + pageSize - 1);
-  if (error) throw error;
-
-  // ─── 3. แปลง tasks → taskSummary ที่ server (ไม่ส่ง tasks array ไป client) ───
-  let projects: ProjectSummary[] = (data || []).map((p: any) => {
+  const mapProjectSummary = (p: any): ProjectSummary => {
     const total = p.tasks?.length || 0;
     const done = p.tasks?.filter((t: any) => t.status === 'done').length || 0;
     const progress = total === 0 ? 0 : Math.round((done / total) * 100);
@@ -110,9 +96,60 @@ export async function getProjectsPaginated(params: {
       due_date: p.due_date,
       target_count: p.target_count,
       target_label: p.target_label,
+      is_pinned: Boolean(p.is_pinned),
       taskSummary: { total, done, progress },
     };
-  });
+  };
+
+  const buildProjectsQuery = (includePinned: boolean) => {
+    const selectFields = includePinned
+      ? 'id, name, description, created_at, due_date, target_count, target_label, is_pinned, tasks(id, status)'
+      : 'id, name, description, created_at, due_date, target_count, target_label, tasks(id, status)';
+
+    let query = supabase
+      .from('projects')
+      .select(selectFields, { count: 'exact' })
+      .eq('user_id', user.id);
+
+    if (includePinned) {
+      query = query.order('is_pinned', { ascending: false });
+    }
+    query = query.order('created_at', { ascending: false });
+
+    // Filter: Search
+    if (params.search?.trim()) {
+      const s = params.search.trim();
+      query = (query as any).or(`name.ilike.%${s}%,description.ilike.%${s}%`);
+    }
+
+    return query.range(offset, offset + pageSize - 1);
+  };
+
+  let { data, count, error } = await buildProjectsQuery(true);
+  let hasPinnedColumn = true;
+
+  // Fallback กรณียังไม่ได้รัน SQL เพิ่มคอลัมน์ is_pinned
+  if (error && error.message.includes('is_pinned')) {
+    hasPinnedColumn = false;
+    ({ data, count, error } = await buildProjectsQuery(false));
+  }
+  if (error) throw error;
+
+  // ดึงโปรเจกต์ที่ปักหมุดทั้งหมดเพื่อแสดงในแบนเนอร์ Focus Project ด้านบน (ไม่ขึ้นกับหน้า pagination)
+  let pinnedProjects: ProjectSummary[] = [];
+  if (hasPinnedColumn) {
+    const { data: pinnedData } = await supabase
+      .from('projects')
+      .select('id, name, description, created_at, due_date, target_count, target_label, is_pinned, tasks(id, status)')
+      .eq('user_id', user.id)
+      .eq('is_pinned', true)
+      .order('created_at', { ascending: false });
+
+    pinnedProjects = (pinnedData || []).map(mapProjectSummary);
+  }
+
+  // ─── 3. แปลง tasks → taskSummary ที่ server (ไม่ส่ง tasks array ไป client) ───
+  let projects: ProjectSummary[] = (data || []).map(mapProjectSummary);
 
   // ─── 4. Client-side Status filter (ทำหลัง fetch เพราะต้องคำนวณ progress ก่อน) ───
   if (params.status && params.status !== 'all') {
@@ -130,6 +167,7 @@ export async function getProjectsPaginated(params: {
 
   return {
     projects,
+    pinnedProjects,
     totalCount,
     totalPages,
     currentPage: page,
@@ -144,14 +182,49 @@ export async function getProjects() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) throw new Error('Unauthorized')
 
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from('projects')
     .select('*, tasks(id, status)')
     .eq('user_id', user.id)
+    .order('is_pinned', { ascending: false })
     .order('created_at', { ascending: false })
+
+  if (error && error.message.includes('is_pinned')) {
+    ({ data, error } = await supabase
+      .from('projects')
+      .select('*, tasks(id, status)')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false }))
+  }
 
   if (error) throw error
   return data
+}
+
+export async function togglePinProject(id: string, isPinned: boolean) {
+  const supabase = await createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const { error } = await supabase
+    .from('projects')
+    .update({ is_pinned: isPinned })
+    .eq('id', id)
+    .eq('user_id', user.id)
+
+  if (error) {
+    if (error.message.includes('is_pinned')) {
+      throw new Error(
+        'ยังไม่ได้สร้างคอลัมน์ is_pinned ในตาราง projects บน Supabase กรุณารัน SQL: ALTER TABLE public.projects ADD COLUMN is_pinned boolean DEFAULT false;'
+      )
+    }
+    throw new Error(error.message)
+  }
+
+  revalidatePath('/system/projects')
+  revalidatePath('/system/dashboard')
+  revalidatePath(`/system/projects/${id}`)
+  return { success: true }
 }
 
 
