@@ -10,6 +10,7 @@ import {
   ChevronUp,
   ListChecks,
   Plus,
+  RefreshCw,
   Settings2,
   Sparkles,
 } from "lucide-react";
@@ -22,10 +23,17 @@ const STORAGE_KEY = "nj_daily_checklist_expanded";
 
 export function FloatingDailyChecklist() {
   const pathname = usePathname();
-  const { isPremium, isLoading, missions, pendingIds, toggleCompletion } =
-    useDailyMissions();
+  const {
+    isPremium,
+    isLoading,
+    missions,
+    pendingIds,
+    refreshMissions,
+    toggleCompletion,
+  } = useDailyMissions();
   const [expanded, setExpanded] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -49,6 +57,16 @@ export function FloatingDailyChecklist() {
       }
       return next;
     });
+  };
+
+  const handleRefresh = async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    try {
+      await refreshMissions();
+    } finally {
+      setIsRefreshing(false);
+    }
   };
 
   const {
@@ -263,6 +281,20 @@ export function FloatingDailyChecklist() {
             </div>
 
             <div className="flex items-center gap-1 shrink-0">
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={handleRefresh}
+                disabled={isRefreshing}
+                title="รีเฟรชข้อมูลล่าสุด"
+                aria-label="รีเฟรชข้อมูลล่าสุด"
+                className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
+                />
+              </Button>
               {pathname !== "/system/daily-quests" && (
                 <Button
                   asChild
