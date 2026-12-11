@@ -16,6 +16,9 @@ import {
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
+  Loader2,
+  CheckCircle2,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -28,7 +31,11 @@ import {
   type DocumentRecord,
   type DocumentType,
 } from "@/lib/documents/types";
-import { deleteDocumentAction } from "@/app/actions/documents";
+import {
+  deleteDocumentAction,
+  updateDocumentStatusAction,
+} from "@/app/actions/documents";
+import { ApproveDocumentModal } from "./ApproveDocumentModal";
 
 interface DocumentListClientProps {
   initialDocs: DocumentRecord[];
@@ -41,8 +48,68 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
   const [activeTab, setActiveTab] = useState<"all" | DocumentType>("all");
   const [search, setSearch] = useState("");
   const [currentPage, setCurrentPage] = useState(1);
+  const [navigatingId, setNavigatingId] = useState<string | null>(null);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [approveModal, setApproveModal] = useState<{
+    doc: DocumentRecord;
+    targetStatus: string;
+    label: string;
+  } | null>(null);
   const [, startTransition] = useTransition();
   const router = useRouter();
+
+  const handleOpenDoc = (id: string) => {
+    if (navigatingId || updatingStatusId) return;
+    setNavigatingId(id);
+    router.push(`/system/documents/${id}`);
+  };
+
+  const getNextApproveAction = (doc: DocumentRecord) => {
+    if (doc.doc_type === "quotation" && doc.status !== "accepted") {
+      return { status: "accepted", label: "อนุมัติ" };
+    }
+    if (doc.doc_type === "billing_note" && doc.status === "draft") {
+      return { status: "issued", label: "อนุมัติ" };
+    }
+    if (
+      doc.doc_type === "billing_note" &&
+      (doc.status === "issued" || doc.status === "partial_paid" || doc.status === "overdue")
+    ) {
+      return { status: "paid", label: "ชำระแล้ว" };
+    }
+    if (doc.doc_type === "receipt" && doc.status === "draft") {
+      return { status: "issued", label: "อนุมัติ" };
+    }
+    return null;
+  };
+
+  const handleApproveRow = (doc: DocumentRecord, nextStatus: string, label: string) => {
+    if (navigatingId || updatingStatusId) return;
+    setApproveModal({ doc, targetStatus: nextStatus, label });
+  };
+
+  const handleConfirmApprove = async (doc: DocumentRecord, nextStatus: string) => {
+    setUpdatingStatusId(doc.id);
+    try {
+      await updateDocumentStatusAction(doc.id, nextStatus);
+      setDocs((prev) =>
+        prev.map((d) => (d.id === doc.id ? { ...d, status: nextStatus } : d))
+      );
+      setApproveModal(null);
+      await Swal.fire({
+        icon: "success",
+        title: "อัปเดตสถานะเรียบร้อย",
+        timer: 1300,
+        showConfirmButton: false,
+      });
+      router.refresh();
+    } catch (err: any) {
+      Swal.fire("อัปเดตสถานะไม่สำเร็จ", err.message, "error");
+    } finally {
+      setUpdatingStatusId(null);
+    }
+  };
 
   const filtered = docs.filter((d) => {
     if (activeTab !== "all" && d.doc_type !== activeTab) return false;
@@ -66,6 +133,7 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
   );
 
   const handleDelete = async (id: string, docNumber: string) => {
+    if (navigatingId || updatingStatusId || deletingId) return;
     const res = await Swal.fire({
       title: `ลบเอกสาร ${docNumber}?`,
       text: "ไม่สามารถกู้คืนได้หลังลบ",
@@ -77,15 +145,16 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
     });
     if (!res.isConfirmed) return;
 
-    startTransition(async () => {
-      try {
-        await deleteDocumentAction(id);
-        setDocs((prev) => prev.filter((d) => d.id !== id));
-        router.refresh();
-      } catch (err: any) {
-        Swal.fire("ลบไม่สำเร็จ", err.message, "error");
-      }
-    });
+    setDeletingId(id);
+    try {
+      await deleteDocumentAction(id);
+      setDocs((prev) => prev.filter((d) => d.id !== id));
+      router.refresh();
+    } catch (err: any) {
+      Swal.fire("ลบไม่สำเร็จ", err.message, "error");
+    } finally {
+      setDeletingId(null);
+    }
   };
 
   return (
@@ -163,27 +232,31 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5">
           {[
-            { key: "all", label: "ทั้งหมด" },
-            { key: "quotation", label: "ใบเสนอราคา" },
-            { key: "billing_note", label: "ใบวางบิล" },
-            { key: "receipt", label: "ใบเสร็จรับเงิน" },
-          ].map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              onClick={() => {
-                setActiveTab(tab.key as any);
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                activeTab === tab.key
-                  ? "bg-slate-900 text-white"
-                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
+            { key: "all", label: "ทั้งหมด", icon: Layers },
+            { key: "quotation", label: "ใบเสนอราคา", icon: FileText },
+            { key: "billing_note", label: "ใบวางบิล", icon: FileSpreadsheet },
+            { key: "receipt", label: "ใบเสร็จรับเงิน", icon: Receipt },
+          ].map((tab) => {
+            const TabIcon = tab.icon;
+            return (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => {
+                  setActiveTab(tab.key as any);
+                  setCurrentPage(1);
+                }}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${
+                  activeTab === tab.key
+                    ? "bg-slate-900 text-white"
+                    : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <TabIcon className="w-3.5 h-3.5 shrink-0" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="relative w-full sm:w-64">
@@ -224,15 +297,18 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
                 {paginatedDocs.map((doc) => {
                   const meta = DOC_TYPE_META[doc.doc_type];
                   const statusMeta = meta.statuses.find((s) => s.value === doc.status);
+                  const approveAction = getNextApproveAction(doc);
                   return (
                     <tr key={doc.id} className="hover:bg-slate-50/70">
                       <td className="py-3 px-4 font-bold text-slate-900">
-                        <Link
-                          href={`/system/documents/${doc.id}`}
-                          className="hover:underline"
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDoc(doc.id)}
+                          disabled={!!navigatingId || !!updatingStatusId || !!deletingId}
+                          className="hover:underline text-left disabled:opacity-60"
                         >
                           {doc.doc_number}
-                        </Link>
+                        </button>
                         {doc.project_name && (
                           <p className="text-[11px] font-normal text-slate-500 mt-0.5">
                             {doc.project_name}
@@ -258,20 +334,58 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
-                          <Link href={`/system/documents/${doc.id}`}>
-                            <Button variant="outline" size="sm" className="h-7 px-2 text-xs gap-1">
-                              <ExternalLink className="w-3.5 h-3.5" />
-                              เปิด
+                          {approveAction && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={!!navigatingId || !!updatingStatusId || !!deletingId}
+                              onClick={() =>
+                                handleApproveRow(doc, approveAction.status, approveAction.label)
+                              }
+                              className="h-7 px-2 text-xs gap-1 text-emerald-700 border-emerald-200 bg-emerald-50 hover:bg-emerald-100"
+                            >
+                              {updatingStatusId === doc.id ? (
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                              ) : (
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                              )}
+                              {approveAction.label}
                             </Button>
-                          </Link>
+                          )}
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
+                            disabled={!!navigatingId || !!updatingStatusId || !!deletingId}
+                            onClick={() => handleOpenDoc(doc.id)}
+                            className="h-7 px-2 text-xs gap-1"
+                          >
+                            {navigatingId === doc.id ? (
+                              <>
+                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                กำลังเปิด...
+                              </>
+                            ) : (
+                              <>
+                                <ExternalLink className="w-3.5 h-3.5" />
+                                เปิด
+                              </>
+                            )}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            disabled={!!navigatingId || !!updatingStatusId || !!deletingId}
                             onClick={() => handleDelete(doc.id, doc.doc_number)}
                             className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50"
                           >
-                            <Trash2 className="w-3.5 h-3.5" />
+                            {deletingId === doc.id ? (
+                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="w-3.5 h-3.5" />
+                            )}
                           </Button>
                         </div>
                       </td>
@@ -390,6 +504,16 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
           </nav>
         </div>
       )}
+
+      <ApproveDocumentModal
+        open={!!approveModal}
+        doc={approveModal?.doc || null}
+        actionLabel={approveModal?.label || "อนุมัติ"}
+        targetStatus={approveModal?.targetStatus || ""}
+        isConfirming={!!updatingStatusId}
+        onClose={() => setApproveModal(null)}
+        onConfirm={handleConfirmApprove}
+      />
     </div>
   );
 }

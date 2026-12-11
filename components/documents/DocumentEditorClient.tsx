@@ -23,6 +23,7 @@ import {
   FileText,
   FileSpreadsheet,
   Receipt,
+  CheckCircle2,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,10 +50,12 @@ import {
   convertDocumentAction,
   saveDocumentAction,
   toggleShareDocumentAction,
+  updateDocumentStatusAction,
   upsertCustomerAction,
 } from "@/app/actions/documents";
 import { DocumentPaper } from "./DocumentPaper";
 import { SignaturePad } from "./SignaturePad";
+import { ApproveDocumentModal } from "./ApproveDocumentModal";
 
 interface ProjectWithTasks {
   id: string;
@@ -94,6 +97,11 @@ export function DocumentEditorClient({
   const [isPending, startTransition] = useTransition();
   const [isSavingDoc, setIsSavingDoc] = useState(false);
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
+  const [isNavigatingBack, setIsNavigatingBack] = useState(false);
+  const [approveModal, setApproveModal] = useState<{
+    targetStatus: string;
+    label: string;
+  } | null>(null);
   const exportPageRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
   const [activeSection, setActiveSection] = useState<
@@ -468,6 +476,32 @@ export function DocumentEditorClient({
     }
   };
 
+  const handleQuickStatusUpdate = (newStatus: string, label: string) => {
+    if (!docId || isLocked) return;
+    setApproveModal({ targetStatus: newStatus, label });
+  };
+
+  const handleConfirmApprove = async (_doc: DocumentRecord, newStatus: string) => {
+    if (!docId) return;
+    setIsSavingDoc(true);
+    try {
+      await updateDocumentStatusAction(docId, newStatus);
+      setStatus(newStatus);
+      setApproveModal(null);
+      await Swal.fire({
+        icon: "success",
+        title: "อัปเดตสถานะเรียบร้อย",
+        timer: 1300,
+        showConfirmButton: false,
+      });
+      router.refresh();
+    } catch (err: any) {
+      Swal.fire("อัปเดตสถานะไม่สำเร็จ", err.message, "error");
+    } finally {
+      setIsSavingDoc(false);
+    }
+  };
+
   const getExportElements = () =>
     exportPageRefs.current.filter((el): el is HTMLDivElement => el !== null);
 
@@ -496,7 +530,8 @@ export function DocumentEditorClient({
   };
 
   const meta = DOC_TYPE_META[docType];
-  const isLocked = isSavingDoc || isPending || isSavingCustomer || !!exportProgress;
+  const isLocked =
+    isSavingDoc || isPending || isSavingCustomer || isNavigatingBack || !!exportProgress;
 
   return (
     <div
@@ -515,16 +550,41 @@ export function DocumentEditorClient({
             type="button"
             variant="outline"
             size="sm"
-            onClick={() => router.push("/system/documents")}
+            disabled={isLocked}
+            onClick={() => {
+              setIsNavigatingBack(true);
+              router.push("/system/documents");
+            }}
             className="gap-1.5"
           >
-            <ArrowLeft className="w-4 h-4" />
-            กลับรายการ
+            {isNavigatingBack ? (
+              <>
+                <Loader2 className="w-4 h-4 animate-spin" />
+                กำลังกลับ...
+              </>
+            ) : (
+              <>
+                <ArrowLeft className="w-4 h-4" />
+                กลับรายการ
+              </>
+            )}
           </Button>
           <div>
-            <h1 className="text-base font-bold text-slate-900">
-              {docId ? `แก้ไข${meta.labelTh}` : `สร้าง${meta.labelTh}ใหม่`}
-            </h1>
+            <div className="flex items-center gap-2">
+              <h1 className="text-base font-bold text-slate-900">
+                {docId ? `แก้ไข${meta.labelTh}` : `สร้าง${meta.labelTh}ใหม่`}
+              </h1>
+              {docId && (
+                <span
+                  className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                    meta.statuses.find((s) => s.value === status)?.color ||
+                    "bg-slate-100 text-slate-700"
+                  }`}
+                >
+                  {meta.statuses.find((s) => s.value === status)?.label || status}
+                </span>
+              )}
+            </div>
             <p className="text-xs text-slate-500">
               {docNumber ? `เลขที่: ${docNumber}` : "ระบบจะรันเลขที่เอกสารอัตโนมัติเมื่อบันทึก"}
             </p>
@@ -532,6 +592,60 @@ export function DocumentEditorClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {docId && docType === "quotation" && status !== "accepted" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isLocked}
+              onClick={() => handleQuickStatusUpdate("accepted", "อนุมัติใบเสนอราคา")}
+              className="gap-1.5 text-emerald-700 border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              อนุมัติเอกสาร
+            </Button>
+          )}
+          {docId && docType === "billing_note" && status === "draft" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isLocked}
+              onClick={() => handleQuickStatusUpdate("issued", "อนุมัติ / ออกใบวางบิล")}
+              className="gap-1.5 text-blue-700 border-blue-300 bg-blue-50 hover:bg-blue-100"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              อนุมัติใบวางบิล
+            </Button>
+          )}
+          {docId &&
+            docType === "billing_note" &&
+            (status === "issued" || status === "partial_paid" || status === "overdue") && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isLocked}
+                onClick={() => handleQuickStatusUpdate("paid", "ยืนยันรับชำระแล้ว")}
+                className="gap-1.5 text-emerald-700 border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                ยืนยันชำระแล้ว
+              </Button>
+            )}
+          {docId && docType === "receipt" && status === "draft" && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={isLocked}
+              onClick={() => handleQuickStatusUpdate("issued", "อนุมัติ / ออกใบเสร็จ")}
+              className="gap-1.5 text-emerald-700 border-emerald-300 bg-emerald-50 hover:bg-emerald-100"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              อนุมัติใบเสร็จ
+            </Button>
+          )}
           {docId && docType === "quotation" && (
             childDoc && childDoc.doc_type === "billing_note" ? (
               <Button
@@ -1380,6 +1494,51 @@ export function DocumentEditorClient({
           </div>
         </div>
       )}
+      {/* Modal อนุมัติเอกสารพร้อมตัวอย่าง */}
+      <ApproveDocumentModal
+        open={!!approveModal}
+        doc={
+          docId
+            ? {
+                id: docId,
+                user_id: initialDoc?.user_id || "",
+                doc_type: docType,
+                doc_number: docNumber || "DRAFT",
+                project_name: projectName,
+                status,
+                issue_date: issueDate,
+                due_date: dueDate || null,
+                template_id: templateId,
+                theme_color: themeColor,
+                issuer_snapshot: issuer,
+                customer_snapshot: customer,
+                signature_snapshot: signature,
+                subtotal: totals.subtotal,
+                discount_type: discountType,
+                discount_value: discountValue,
+                discount_amount: totals.discount_amount,
+                vat_mode: vatMode,
+                vat_rate: vatRate,
+                vat_amount: totals.vat_amount,
+                wht_rate: whtRate,
+                wht_amount: totals.wht_amount,
+                grand_total: totals.grand_total,
+                net_payable: totals.net_payable,
+                notes,
+                terms,
+                is_shared: initialDoc?.is_shared || false,
+                created_at: initialDoc?.created_at || "",
+                updated_at: initialDoc?.updated_at || "",
+                items: totals.items,
+              }
+            : null
+        }
+        actionLabel={approveModal?.label || "อนุมัติ"}
+        targetStatus={approveModal?.targetStatus || ""}
+        isConfirming={isSavingDoc}
+        onClose={() => setApproveModal(null)}
+        onConfirm={handleConfirmApprove}
+      />
     </div>
   );
 }
