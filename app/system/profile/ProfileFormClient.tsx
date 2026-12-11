@@ -231,7 +231,16 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
     if (isSaving) return;
 
     if (!displayName.trim()) {
-      Swal.fire("กรุณาระบุชื่อ", "ชื่อผู้ใช้งานจะต้องไม่เว้นว่าง", "warning");
+      Swal.fire("กรุณาระบุชื่อ", "ชื่อที่แสดง (Display Name) จะต้องไม่เว้นว่าง", "warning");
+      return;
+    }
+
+    if (entityType === "company" && !businessName.trim()) {
+      Swal.fire(
+        "กรุณาระบุชื่อบริษัท",
+        "เมื่อเลือกประเภทบริษัท / นิติบุคคล จำเป็นต้องกรอกชื่อบริษัท",
+        "warning"
+      );
       return;
     }
 
@@ -388,6 +397,7 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
       )}
     >
       <form
+        noValidate
         onSubmit={handleSubmit}
         className={cn(
           "flex flex-col gap-6",
@@ -620,7 +630,7 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
                       <User className="w-5 h-5 text-foreground" />
                       <div>
                         <CardTitle className="text-base font-bold">
-                          ชื่อที่แสดง (Display Name)
+                          ชื่อที่แสดง (Display Name) <span className="text-rose-500">*</span>
                         </CardTitle>
                         <CardDescription className="text-xs mt-0.5">
                           ชื่อนี้จะปรากฏให้คนอื่นเห็นบนกระดานสนทนาและในความคิดเห็น
@@ -1076,9 +1086,13 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
                       <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <div className="space-y-1.5 sm:col-span-2">
                           <Label className="text-xs">
-                            {entityType === "company"
-                              ? "ชื่อบริษัท / นิติบุคคล *"
-                              : "ชื่อร้านค้า / ชื่อ-นามสกุล ผู้ออกเอกสาร"}
+                            {entityType === "company" ? (
+                              <>
+                                ชื่อบริษัท / นิติบุคคล <span className="text-rose-500">*</span>
+                              </>
+                            ) : (
+                              "ชื่อร้านค้า / ชื่อ-นามสกุล ผู้ออกเอกสาร"
+                            )}
                           </Label>
                           <Input
                             value={businessName}

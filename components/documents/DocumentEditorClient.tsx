@@ -16,6 +16,13 @@ import {
   Loader2,
   UserPlus,
   Palette,
+  User,
+  Package,
+  Calculator,
+  Briefcase,
+  FileText,
+  FileSpreadsheet,
+  Receipt,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -89,6 +96,9 @@ export function DocumentEditorClient({
   const [isSavingCustomer, setIsSavingCustomer] = useState(false);
   const exportPageRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
+  const [activeSection, setActiveSection] = useState<
+    "settings" | "customer" | "items" | "summary"
+  >("settings");
 
   const [docId, setDocId] = useState<string | undefined>(initialDoc?.id);
   const [childDoc, setChildDoc] = useState(initialDoc?.child_document || null);
@@ -315,9 +325,52 @@ export function DocumentEditorClient({
 
   const handleSave = async () => {
     if (isSavingDoc || isPending) return;
-    if (items.length === 0 || !items.some((i) => i.name.trim())) {
+
+    if (!projectName.trim()) {
+      setActiveSection("settings");
+      Swal.fire(
+        "กรุณากรอกชื่องาน / โปรเจกต์",
+        "ชื่องาน / โปรเจกต์ เป็นช่องที่จำเป็นต้องกรอก",
+        "warning"
+      );
+      return;
+    }
+
+    if (!issueDate) {
+      setActiveSection("settings");
+      Swal.fire("กรุณาระบุวันที่ออกเอกสาร", "วันที่ออกเอกสารเป็นช่องที่จำเป็นต้องกรอก", "warning");
+      return;
+    }
+
+    if (!customer.name.trim()) {
+      setActiveSection("customer");
+      Swal.fire("กรุณากรอกชื่อลูกค้า", "ชื่อลูกค้า / ชื่อบริษัท เป็นช่องที่จำเป็นต้องกรอก", "warning");
+      return;
+    }
+
+    if (items.length === 0) {
+      setActiveSection("items");
       Swal.fire("กรุณาเพิ่มรายการอย่างน้อย 1 รายการ", "", "warning");
       return;
+    }
+
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      if (!it.name.trim()) {
+        setActiveSection("items");
+        Swal.fire("กรุณากรอกชื่อรายการ", `กรุณาระบุชื่อรายการในรายการที่ ${i + 1}`, "warning");
+        return;
+      }
+      if (!(Number(it.quantity) > 0)) {
+        setActiveSection("items");
+        Swal.fire("กรุณาระบุจำนวน", `จำนวนในรายการที่ ${i + 1} ต้องมากกว่า 0`, "warning");
+        return;
+      }
+      if (it.unit_price === undefined || it.unit_price === null || Number(it.unit_price) < 0 || Number.isNaN(Number(it.unit_price))) {
+        setActiveSection("items");
+        Swal.fire("กรุณาระบุราคา/หน่วย", `ราคา/หน่วยในรายการที่ ${i + 1} ไม่ถูกต้อง`, "warning");
+        return;
+      }
     }
 
     setIsSavingDoc(true);
@@ -600,7 +653,36 @@ export function DocumentEditorClient({
       >
         {/* LEFT FORM */}
         <div className="xl:col-span-5 space-y-4">
+          {/* แถบเลือกหมวดหมู่ */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-2 gap-2 bg-white border border-slate-200 rounded-2xl p-2">
+            {[
+              { id: "settings", label: "ตั้งค่าเอกสาร & เทมเพลต", icon: Palette },
+              { id: "customer", label: "ข้อมูลลูกค้า (Customer)", icon: User },
+              { id: "items", label: "รายการสินค้า / บริการ", icon: Package },
+              { id: "summary", label: "สรุปยอด ภาษี & ลายเซ็น", icon: Calculator },
+            ].map((sec) => {
+              const Icon = sec.icon;
+              const isActive = activeSection === sec.id;
+              return (
+                <button
+                  key={sec.id}
+                  type="button"
+                  onClick={() => setActiveSection(sec.id as any)}
+                  className={`flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold text-left border ${
+                    isActive
+                      ? "bg-slate-900 text-white border-slate-900"
+                      : "bg-slate-50/70 text-slate-700 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span className="truncate">{sec.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
           {/* 1. ประเภทเอกสาร & Template */}
+          {activeSection === "settings" && (
           <Card>
             <CardHeader className="pb-3">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
@@ -610,28 +692,41 @@ export function DocumentEditorClient({
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="grid grid-cols-3 gap-2">
-                {(["quotation", "billing_note", "receipt"] as DocumentType[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    disabled={!!docId}
-                    onClick={() => {
-                      setDocType(t);
-                      setThemeColor(DOC_TYPE_META[t].defaultColor);
-                    }}
-                    className={`py-2 px-2 rounded-lg text-xs font-semibold border ${
-                      docType === t
-                        ? "bg-slate-900 text-white border-slate-900"
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
-                    } ${docId ? "opacity-70 cursor-not-allowed" : ""}`}
-                  >
-                    {DOC_TYPE_META[t].labelTh}
-                  </button>
-                ))}
+                {(["quotation", "billing_note", "receipt"] as DocumentType[]).map((t) => {
+                  const DocIcon =
+                    t === "quotation"
+                      ? FileText
+                      : t === "billing_note"
+                        ? FileSpreadsheet
+                        : Receipt;
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      disabled={!!docId}
+                      onClick={() => {
+                        setDocType(t);
+                        setThemeColor(DOC_TYPE_META[t].defaultColor);
+                      }}
+                      className={`py-2 px-2 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 ${
+                        docType === t
+                          ? "bg-slate-900 text-white border-slate-900"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+                      } ${docId ? "opacity-70 cursor-not-allowed" : ""}`}
+                    >
+                      <DocIcon className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{DOC_TYPE_META[t].labelTh}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="space-y-1">
-                <Label className="text-xs">ชื่องาน / โปรเจกต์ (เขียนเอง หรือดึงจาก Project)</Label>
+                <Label className="text-xs flex items-center gap-1">
+                  <Briefcase className="w-3.5 h-3.5 text-slate-500" />
+                  <span>ชื่องาน / โปรเจกต์ (เขียนเอง หรือดึงจาก Project)</span>
+                  <span className="text-rose-500">*</span>
+                </Label>
                 <Input
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
@@ -663,7 +758,9 @@ export function DocumentEditorClient({
                   </select>
                 </div>
                 <div className="space-y-1">
-                  <Label className="text-xs">{meta.dateLabel}</Label>
+                  <Label className="text-xs">
+                    {meta.dateLabel} <span className="text-rose-500">*</span>
+                  </Label>
                   <Input
                     type="date"
                     value={issueDate}
@@ -715,11 +812,16 @@ export function DocumentEditorClient({
               </div>
             </CardContent>
           </Card>
+          )}
 
           {/* 2. ข้อมูลลูกค้า */}
+          {activeSection === "customer" && (
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <CardTitle className="text-sm font-bold">ข้อมูลลูกค้า (Customer)</CardTitle>
+              <CardTitle className="text-sm font-bold flex items-center gap-2">
+                <User className="w-4 h-4" />
+                ข้อมูลลูกค้า (Customer)
+              </CardTitle>
               <Button
                 type="button"
                 variant="outline"
@@ -776,11 +878,16 @@ export function DocumentEditorClient({
                 />
               </div>
 
-              <Input
-                value={customer.name}
-                onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
-                placeholder="ชื่อลูกค้า / ชื่อบริษัท *"
-              />
+              <div className="space-y-1">
+                <Label className="text-xs">
+                  ชื่อลูกค้า / ชื่อบริษัท <span className="text-rose-500">*</span>
+                </Label>
+                <Input
+                  value={customer.name}
+                  onChange={(e) => setCustomer({ ...customer, name: e.target.value })}
+                  placeholder="ชื่อลูกค้า / ชื่อบริษัท"
+                />
+              </div>
               {customer.entity_type === "company" && (
                 <Input
                   value={customer.branch_name || ""}
@@ -813,11 +920,16 @@ export function DocumentEditorClient({
               />
             </CardContent>
           </Card>
+          )}
 
           {/* 3. รายการสินค้า / บริการ (ดึงจาก Project ได้) */}
+          {activeSection === "items" && (
           <Card>
             <CardHeader className="pb-3 flex flex-row items-center justify-between gap-2">
-              <CardTitle className="text-sm font-bold">รายการสินค้า / บริการ</CardTitle>
+              <CardTitle className="text-sm font-bold flex items-center gap-2">
+                <Package className="w-4 h-4" />
+                รายการสินค้า / บริการ
+              </CardTitle>
               <div className="flex items-center gap-1.5">
                 {projects.length > 0 && (
                   <Button
@@ -878,17 +990,22 @@ export function DocumentEditorClient({
                       </button>
                     )}
                   </div>
-                  <Input
-                    value={item.name}
-                    onChange={(e) =>
-                      setItems((prev) =>
-                        prev.map((it, i) =>
-                          i === idx ? { ...it, name: e.target.value } : it
+                  <div className="space-y-1">
+                    <Label className="text-[10px]">
+                      ชื่อรายการ / บริการ <span className="text-rose-500">*</span>
+                    </Label>
+                    <Input
+                      value={item.name}
+                      onChange={(e) =>
+                        setItems((prev) =>
+                          prev.map((it, i) =>
+                            i === idx ? { ...it, name: e.target.value } : it
+                          )
                         )
-                      )
-                    }
-                    placeholder="ชื่อรายการ / บริการ"
-                  />
+                      }
+                      placeholder="ชื่อรายการ / บริการ"
+                    />
+                  </div>
                   <textarea
                     rows={2}
                     value={item.description || ""}
@@ -904,7 +1021,9 @@ export function DocumentEditorClient({
                   />
                   <div className="grid grid-cols-4 gap-2">
                     <div>
-                      <Label className="text-[10px]">จำนวน</Label>
+                      <Label className="text-[10px]">
+                        จำนวน <span className="text-rose-500">*</span>
+                      </Label>
                       <Input
                         type="number"
                         step="0.01"
@@ -935,7 +1054,9 @@ export function DocumentEditorClient({
                       />
                     </div>
                     <div>
-                      <Label className="text-[10px]">ราคา/หน่วย</Label>
+                      <Label className="text-[10px]">
+                        ราคา/หน่วย <span className="text-rose-500">*</span>
+                      </Label>
                       <Input
                         type="number"
                         step="0.01"
@@ -979,24 +1100,18 @@ export function DocumentEditorClient({
               ))}
             </CardContent>
           </Card>
+          )}
 
           {/* 4. ส่วนลด ภาษี & ลายเซ็น */}
+          {activeSection === "summary" && (
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold">
+              <CardTitle className="text-sm font-bold flex items-center gap-2">
+                <Calculator className="w-4 h-4" />
                 สรุปยอด ภาษี & ลายเซ็น
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
-              <div className="space-y-1">
-                <Label className="text-xs">ชื่องาน / โปรเจกต์ (เขียนเอง หรือดึงจาก Project)</Label>
-                <Input
-                  value={projectName}
-                  onChange={(e) => setProjectName(e.target.value)}
-                  placeholder="เช่น ออกแบบและพัฒนาเว็บไซต์บริษัท"
-                />
-              </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">ส่วนลดท้ายบิล</Label>
@@ -1142,6 +1257,7 @@ export function DocumentEditorClient({
               </div>
             </CardContent>
           </Card>
+          )}
         </div>
 
         {/* RIGHT PREVIEW */}

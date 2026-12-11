@@ -12,9 +12,15 @@ import {
   ExternalLink,
   Settings,
   Search,
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { buildPaginationData } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
 import Swal from "@/lib/swal";
 import { formatCurrencyTHB } from "@/lib/documents/calculator";
 import {
@@ -28,10 +34,13 @@ interface DocumentListClientProps {
   initialDocs: DocumentRecord[];
 }
 
+const PAGE_SIZE = 20;
+
 export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
   const [docs, setDocs] = useState<DocumentRecord[]>(initialDocs);
   const [activeTab, setActiveTab] = useState<"all" | DocumentType>("all");
   const [search, setSearch] = useState("");
+  const [currentPage, setCurrentPage] = useState(1);
   const [, startTransition] = useTransition();
   const router = useRouter();
 
@@ -49,6 +58,12 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
     }
     return true;
   });
+
+  const pagination = buildPaginationData(currentPage, filtered.length, PAGE_SIZE);
+  const paginatedDocs = filtered.slice(
+    (pagination.currentPage - 1) * PAGE_SIZE,
+    pagination.currentPage * PAGE_SIZE
+  );
 
   const handleDelete = async (id: string, docNumber: string) => {
     const res = await Swal.fire({
@@ -156,7 +171,10 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
             <button
               key={tab.key}
               type="button"
-              onClick={() => setActiveTab(tab.key as any)}
+              onClick={() => {
+                setActiveTab(tab.key as any);
+                setCurrentPage(1);
+              }}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === tab.key
                   ? "bg-slate-900 text-white"
@@ -172,7 +190,10 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <Input
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setCurrentPage(1);
+            }}
             placeholder="ค้นหาเลขที่เอกสาร หรือชื่อลูกค้า"
             className="pl-9 h-9 text-xs"
           />
@@ -200,7 +221,7 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {filtered.map((doc) => {
+                {paginatedDocs.map((doc) => {
                   const meta = DOC_TYPE_META[doc.doc_type];
                   const statusMeta = meta.statuses.find((s) => s.value === doc.status);
                   return (
@@ -262,6 +283,113 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
           </div>
         )}
       </div>
+
+      {/* Pagination (รูปแบบ UX/UI เดียวกับ BoardPagination) */}
+      {pagination.totalPages > 1 && (
+        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-4 border-t border-slate-200/60">
+          <div className="text-xs text-slate-500 font-medium order-2 sm:order-1">
+            แสดง <span className="font-semibold text-slate-700">{pagination.startIndex}</span> -{" "}
+            <span className="font-semibold text-slate-700">{pagination.endIndex}</span> จากทั้งหมด{" "}
+            <span className="font-semibold text-slate-700">{pagination.totalCount}</span> รายการ
+          </div>
+
+          <nav
+            aria-label="Pagination"
+            className="flex items-center justify-center gap-1.5 order-1 sm:order-2"
+          >
+            {pagination.totalPages > 5 && (
+              <button
+                type="button"
+                onClick={() => setCurrentPage(1)}
+                disabled={!pagination.hasPrevPage}
+                className={cn(
+                  "p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-800 hover:bg-slate-50 hidden sm:flex items-center justify-center",
+                  !pagination.hasPrevPage && "pointer-events-none opacity-30"
+                )}
+                title="หน้าแรก"
+              >
+                <ChevronsLeft className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage(pagination.prevPage || 1)}
+              disabled={!pagination.hasPrevPage}
+              className={cn(
+                "p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center justify-center",
+                !pagination.hasPrevPage && "pointer-events-none opacity-30"
+              )}
+              title="หน้าก่อนหน้า"
+            >
+              <ChevronLeft className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center gap-1">
+              {pagination.items.map((item) => {
+                if (item.type === "ellipsis") {
+                  return (
+                    <span
+                      key={item.key}
+                      className="w-8 h-9 flex items-center justify-center text-slate-400 text-xs select-none"
+                    >
+                      •••
+                    </span>
+                  );
+                }
+
+                const pageNum = item.page!;
+                const isActive = pagination.currentPage === pageNum;
+
+                return (
+                  <button
+                    key={item.key}
+                    type="button"
+                    onClick={() => setCurrentPage(pageNum)}
+                    aria-current={isActive ? "page" : undefined}
+                    className={cn(
+                      "min-w-9 h-9 px-2 flex items-center justify-center rounded-xl text-xs font-semibold",
+                      isActive
+                        ? "bg-slate-900 text-white pointer-events-none"
+                        : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:border-slate-300"
+                    )}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCurrentPage(pagination.nextPage || pagination.totalPages)}
+              disabled={!pagination.hasNextPage}
+              className={cn(
+                "p-2 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 flex items-center justify-center",
+                !pagination.hasNextPage && "pointer-events-none opacity-30"
+              )}
+              title="หน้าถัดไป"
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+
+            {pagination.totalPages > 5 && (
+              <button
+                type="button"
+                onClick={() => setCurrentPage(pagination.totalPages)}
+                disabled={!pagination.hasNextPage}
+                className={cn(
+                  "p-2 rounded-xl border border-slate-200 bg-white text-slate-500 hover:text-slate-800 hover:bg-slate-50 hidden sm:flex items-center justify-center",
+                  !pagination.hasNextPage && "pointer-events-none opacity-30"
+                )}
+                title="หน้าสุดท้าย"
+              >
+                <ChevronsRight className="w-4 h-4" />
+              </button>
+            )}
+          </nav>
+        </div>
+      )}
     </div>
   );
 }

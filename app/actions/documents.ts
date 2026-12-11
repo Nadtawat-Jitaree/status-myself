@@ -148,6 +148,19 @@ export async function saveDocumentAction(
 ): Promise<DocumentRecord> {
   const { supabase, user } = await requirePremiumUser();
 
+  if (!payload.project_name?.trim()) {
+    throw new Error("กรุณากรอกชื่องาน / โปรเจกต์");
+  }
+  if (!payload.issue_date) {
+    throw new Error("กรุณาระบุวันที่ออกเอกสาร");
+  }
+  if (!payload.customer_snapshot?.name?.trim()) {
+    throw new Error("กรุณากรอกชื่อลูกค้า / ชื่อบริษัท");
+  }
+  if (!payload.items || payload.items.length === 0) {
+    throw new Error("กรุณาเพิ่มรายการอย่างน้อย 1 รายการ");
+  }
+
   const totals = calculateDocumentTotals({
     items: payload.items,
     discountType: payload.discount_type,
