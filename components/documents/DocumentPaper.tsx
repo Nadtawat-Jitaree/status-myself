@@ -312,12 +312,13 @@ export function DocumentPaper({
                     {/* ซ้าย: BahtText + ข้อมูลธนาคาร + หมายเหตุ */}
                     <div className="col-span-7 space-y-2.5 text-[11px]">
                       <div className="rounded-md bg-slate-100 px-3 py-2 font-semibold text-slate-800">
-                        ({totals.baht_text})
+                        ตัวอักษร. ({totals.baht_text})
                       </div>
 
-                      {(issuer.bank_info?.bank_name ||
-                        issuer.bank_info?.account_number ||
-                        issuer.bank_info?.promptpay) && (
+                      {docType === "billing_note" &&
+                        (issuer.bank_info?.bank_name ||
+                          issuer.bank_info?.account_number ||
+                          issuer.bank_info?.promptpay) && (
                         <div className="rounded-md border border-slate-200 p-2.5 space-y-0.5 text-[10px] text-slate-600">
                           <p className="font-bold text-slate-800">ช่องทางชำระเงิน</p>
                           {issuer.bank_info.bank_name && (

@@ -140,6 +140,7 @@ export const DOC_TYPE_META: Record<
     labelTh: string;
     labelEn: string;
     defaultPrefix: string;
+    defaultColor: string;
     dateLabel: string;
     dueDateLabel: string;
     statuses: { value: string; label: string; color: string }[];
@@ -149,6 +150,7 @@ export const DOC_TYPE_META: Record<
     labelTh: "ใบเสนอราคา",
     labelEn: "QUOTATION",
     defaultPrefix: "QT",
+    defaultColor: "#0f172a",
     dateLabel: "วันที่ออกเอกสาร",
     dueDateLabel: "ยืนยันราคาถึงวันที่",
     statuses: [
@@ -163,6 +165,7 @@ export const DOC_TYPE_META: Record<
     labelTh: "ใบวางบิล / ใบแจ้งหนี้",
     labelEn: "BILLING NOTE / INVOICE",
     defaultPrefix: "BL",
+    defaultColor: "#be123c",
     dateLabel: "วันที่วางบิล",
     dueDateLabel: "วันครบกำหนดชำระ",
     statuses: [
@@ -178,6 +181,7 @@ export const DOC_TYPE_META: Record<
     labelTh: "ใบเสร็จรับเงิน",
     labelEn: "RECEIPT",
     defaultPrefix: "RC",
+    defaultColor: "#047857",
     dateLabel: "วันที่รับเงิน",
     dueDateLabel: "วันที่อ้างอิง",
     statuses: [

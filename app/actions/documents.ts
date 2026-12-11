@@ -334,7 +334,7 @@ export async function convertDocumentAction(
     customer_id: source.customer_id || null,
     parent_document_id: source.id,
     template_id: source.template_id,
-    theme_color: source.theme_color,
+    theme_color: DOC_TYPE_META[targetType].defaultColor,
     issuer_snapshot: source.issuer_snapshot,
     customer_snapshot: source.customer_snapshot,
     signature_snapshot: source.signature_snapshot,

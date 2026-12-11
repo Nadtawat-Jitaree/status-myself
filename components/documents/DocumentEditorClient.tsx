@@ -106,7 +106,8 @@ export function DocumentEditorClient({
     initialDoc?.template_id || "standard"
   );
   const [themeColor, setThemeColor] = useState(
-    initialDoc?.theme_color || "#0f172a"
+    initialDoc?.theme_color ||
+      DOC_TYPE_META[initialDoc?.doc_type || defaultDocType].defaultColor
   );
 
   // Issuer Snapshot (pre-filled from Profile if new)
@@ -611,7 +612,10 @@ export function DocumentEditorClient({
                     key={t}
                     type="button"
                     disabled={!!docId}
-                    onClick={() => setDocType(t)}
+                    onClick={() => {
+                      setDocType(t);
+                      setThemeColor(DOC_TYPE_META[t].defaultColor);
+                    }}
                     className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-all ${
                       docType === t
                         ? "bg-slate-900 text-white border-slate-900"
