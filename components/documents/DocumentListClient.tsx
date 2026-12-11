@@ -19,6 +19,7 @@ import {
   Loader2,
   CheckCircle2,
   Layers,
+  ArrowRightCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,7 @@ import {
   type DocumentType,
 } from "@/lib/documents/types";
 import {
+  convertDocumentAction,
   deleteDocumentAction,
   updateDocumentStatusAction,
 } from "@/app/actions/documents";
@@ -51,6 +53,7 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
   const [navigatingId, setNavigatingId] = useState<string | null>(null);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [convertingId, setConvertingId] = useState<string | null>(null);
   const [approveModal, setApproveModal] = useState<{
     doc: DocumentRecord;
     targetStatus: string;
@@ -72,16 +75,29 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
     if (doc.doc_type === "billing_note" && doc.status === "draft") {
       return { status: "issued", label: "อนุมัติ" };
     }
-    if (
-      doc.doc_type === "billing_note" &&
-      (doc.status === "issued" || doc.status === "partial_paid" || doc.status === "overdue")
-    ) {
-      return { status: "paid", label: "ชำระแล้ว" };
-    }
     if (doc.doc_type === "receipt" && doc.status === "draft") {
       return { status: "issued", label: "อนุมัติ" };
     }
     return null;
+  };
+
+  const handleConvertRow = async (doc: DocumentRecord, targetType: DocumentType) => {
+    if (navigatingId || updatingStatusId || deletingId || convertingId) return;
+    setConvertingId(doc.id);
+    try {
+      const newDoc = await convertDocumentAction(doc.id, targetType);
+      await Swal.fire({
+        icon: "success",
+        title: `สร้าง${DOC_TYPE_META[targetType].labelTh}สำเร็จ`,
+        text: `เลขที่: ${newDoc.doc_number}`,
+        timer: 1300,
+        showConfirmButton: false,
+      });
+      router.push(`/system/documents/${newDoc.id}`);
+    } catch (err: any) {
+      Swal.fire("ไม่สามารถสร้างได้", err.message, "error");
+      setConvertingId(null);
+    }
   };
 
   const handleApproveRow = (doc: DocumentRecord, nextStatus: string, label: string) => {
@@ -334,6 +350,79 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
                       </td>
                       <td className="py-3 px-4 text-right">
                         <div className="inline-flex items-center gap-1.5">
+                          {doc.doc_type === "quotation" &&
+                            doc.status === "accepted" &&
+                            (doc.child_document?.doc_type === "billing_note" ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!!navigatingId || !!updatingStatusId || !!deletingId || !!convertingId}
+                                onClick={() => handleOpenDoc(doc.child_document!.id)}
+                                className="h-7 px-2 text-xs gap-1 text-blue-700 border-blue-200 bg-blue-50 hover:bg-blue-100"
+                              >
+                                {navigatingId === doc.child_document.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <ArrowRightCircle className="w-3.5 h-3.5" />
+                                )}
+                                ดูใบวางบิล
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!!navigatingId || !!updatingStatusId || !!deletingId || !!convertingId}
+                                onClick={() => handleConvertRow(doc, "billing_note")}
+                                className="h-7 px-2 text-xs gap-1 text-blue-700 border-blue-200 hover:bg-blue-50"
+                              >
+                                {convertingId === doc.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <ArrowRightCircle className="w-3.5 h-3.5" />
+                                )}
+                                สร้างใบวางบิล
+                              </Button>
+                            ))}
+
+                          {doc.doc_type === "billing_note" &&
+                            doc.status !== "draft" &&
+                            doc.status !== "void" &&
+                            (doc.child_document?.doc_type === "receipt" ? (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!!navigatingId || !!updatingStatusId || !!deletingId || !!convertingId}
+                                onClick={() => handleOpenDoc(doc.child_document!.id)}
+                                className="h-7 px-2 text-xs gap-1 text-emerald-700 border-emerald-200 bg-emerald-50 hover:bg-emerald-100"
+                              >
+                                {navigatingId === doc.child_document.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <ArrowRightCircle className="w-3.5 h-3.5" />
+                                )}
+                                ดูใบเสร็จรับเงิน
+                              </Button>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!!navigatingId || !!updatingStatusId || !!deletingId || !!convertingId}
+                                onClick={() => handleConvertRow(doc, "receipt")}
+                                className="h-7 px-2 text-xs gap-1 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                              >
+                                {convertingId === doc.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <ArrowRightCircle className="w-3.5 h-3.5" />
+                                )}
+                                สร้างใบเสร็จรับเงิน
+                              </Button>
+                            ))}
+
                           {approveAction && (
                             <Button
                               type="button"

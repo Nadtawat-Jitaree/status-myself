@@ -49,7 +49,27 @@ export async function getDocumentsAction(
 
   const { data, error } = await query;
   if (error) throw new Error(error.message);
-  return (data || []) as DocumentRecord[];
+  const rows = (data || []) as DocumentRecord[];
+
+  // เชื่อมข้อมูลเอกสารลูก (parent_document_id -> child_document) เพื่อเช็กว่าสร้างขั้นถัดไปแล้วหรือยัง
+  const childMap = new Map<
+    string,
+    { id: string; doc_type: DocumentType; doc_number: string }
+  >();
+  for (const r of rows) {
+    if (r.parent_document_id && !childMap.has(r.parent_document_id)) {
+      childMap.set(r.parent_document_id, {
+        id: r.id,
+        doc_type: r.doc_type,
+        doc_number: r.doc_number,
+      });
+    }
+  }
+
+  return rows.map((r) => ({
+    ...r,
+    child_document: childMap.get(r.id) || null,
+  }));
 }
 
 export async function getDocumentByIdAction(
@@ -313,12 +333,22 @@ export async function convertDocumentAction(
   const source = await getDocumentByIdAction(sourceId);
   if (!source) throw new Error("ไม่พบเอกสารต้นทาง");
 
-  // บังคับขั้นตอน: ใบเสนอราคา -> ใบวางบิล -> ใบเสร็จรับเงิน
-  if (source.doc_type === "quotation" && targetType !== "billing_note") {
-    throw new Error("ใบเสนอราคาสามารถนำไปสร้างเป็นใบวางบิลได้เท่านั้น");
+  // บังคับขั้นตอน: ใบเสนอราคา (ต้องอนุมัติแล้ว) -> ใบวางบิล (ต้องอนุมัติ/ออกแล้ว) -> ใบเสร็จรับเงิน
+  if (source.doc_type === "quotation") {
+    if (targetType !== "billing_note") {
+      throw new Error("ใบเสนอราคาสามารถนำไปสร้างเป็นใบวางบิลได้เท่านั้น");
+    }
+    if (source.status !== "accepted") {
+      throw new Error("กรุณาอนุมัติใบเสนอราคาก่อนสร้างใบวางบิล");
+    }
   }
-  if (source.doc_type === "billing_note" && targetType !== "receipt") {
-    throw new Error("ใบวางบิลสามารถนำไปสร้างเป็นใบเสร็จรับเงินได้เท่านั้น");
+  if (source.doc_type === "billing_note") {
+    if (targetType !== "receipt") {
+      throw new Error("ใบวางบิลสามารถนำไปสร้างเป็นใบเสร็จรับเงินได้เท่านั้น");
+    }
+    if (source.status === "draft" || source.status === "void") {
+      throw new Error("กรุณาอนุมัติใบวางบิลก่อนสร้างใบเสร็จรับเงิน");
+    }
   }
   if (source.doc_type === "receipt") {
     throw new Error("ใบเสร็จรับเงินเป็นขั้นตอนสุดท้ายแล้ว");

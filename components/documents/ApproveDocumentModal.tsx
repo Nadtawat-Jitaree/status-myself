@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { CheckCircle2, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { calculateDocumentTotals } from "@/lib/documents/calculator";
@@ -29,6 +30,11 @@ export function ApproveDocumentModal({
 }: ApproveDocumentModalProps) {
   const [loadedDoc, setLoadedDoc] = useState<DocumentRecord | null>(null);
   const [isLoadingDoc, setIsLoadingDoc] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     if (!open || !doc) {
@@ -74,14 +80,14 @@ export function ApproveDocumentModal({
     });
   }, [activeDoc]);
 
-  if (!open || !doc) return null;
+  if (!open || !doc || !mounted) return null;
 
   const meta = DOC_TYPE_META[doc.doc_type];
   const targetStatusLabel =
     meta.statuses.find((s) => s.value === targetStatus)?.label || targetStatus;
 
-  return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3 sm:p-6">
+  return createPortal(
+    <div className="fixed inset-0 z-50 m-0 bg-black/60 flex items-center justify-center p-3 sm:p-6">
       <div className="bg-white rounded-2xl border border-slate-200 w-full max-w-4xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Modal Header */}
         <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-slate-200 bg-slate-50/80 shrink-0">
@@ -169,6 +175,7 @@ export function ApproveDocumentModal({
           </Button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }

@@ -648,7 +648,7 @@ export function DocumentEditorClient({
               อนุมัติใบเสร็จ
             </Button>
           )}
-          {docId && docType === "quotation" && (
+          {docId && docType === "quotation" && status === "accepted" && (
             childDoc && childDoc.doc_type === "billing_note" ? (
               <Button
                 type="button"
@@ -675,7 +675,7 @@ export function DocumentEditorClient({
               </Button>
             )
           )}
-          {docId && docType === "billing_note" && (
+          {docId && docType === "billing_note" && status !== "draft" && status !== "void" && (
             childDoc && childDoc.doc_type === "receipt" ? (
               <Button
                 type="button"
@@ -686,7 +686,7 @@ export function DocumentEditorClient({
                 title="สร้างใบเสร็จรับเงินแล้ว (ลบใบเสร็จเดิมหากต้องการสร้างใหม่)"
               >
                 <ArrowRightCircle className="w-4 h-4" />
-                ดูใบเสร็จ ({childDoc.doc_number})
+                ดูใบเสร็จรับเงิน ({childDoc.doc_number})
               </Button>
             ) : (
               <Button
@@ -863,8 +863,9 @@ export function DocumentEditorClient({
                   <Label className="text-xs">สถานะ</Label>
                   <select
                     value={status}
+                    disabled
                     onChange={(e) => setStatus(e.target.value)}
-                    className="w-full h-9 rounded-md border border-input bg-background px-3 text-xs"
+                    className="w-full h-9 rounded-md border border-input bg-slate-100 text-slate-600 px-3 text-xs cursor-not-allowed opacity-80"
                   >
                     {meta.statuses.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -1404,7 +1405,7 @@ export function DocumentEditorClient({
 
       {/* Modal ดึงงานจาก Project */}
       {showProjectModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 !mt-0 z-50 bg-black/50 flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 border border-slate-200">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold flex items-center gap-2">
