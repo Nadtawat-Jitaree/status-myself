@@ -13,12 +13,15 @@ import {
   FileText,
   GraduationCap,
   Plus,
-  Loader2
+  Loader2,
+  Clock,
+  CheckCircle2
 } from 'lucide-react'
 import CalendarFilters, { getCategoryStyle } from './CalendarFilters'
 import DayDetailModal from './DayDetailModal'
 import CalendarStats from './CalendarStats'
 import CalendarNoteModal from './CalendarNoteModal'
+import CalendarProjectTaskModal, { TaskModalFilter } from './CalendarProjectTaskModal'
 import {
   DailyLog,
   LogItem,
@@ -28,6 +31,10 @@ import {
   CalendarNote,
   getCalendarNotes,
 } from '@/app/actions/notes'
+import {
+  CalendarProjectTask,
+  getCalendarProjectTasks,
+} from '@/app/actions/projects'
 
 const MOOD_ICONS: Record<string, { icon: any; color: string }> = {
   happy: { icon: Smile, color: 'text-amber-500' },
@@ -70,6 +77,7 @@ export default function CalendarClient() {
   const [dailyLogs, setDailyLogs] = useState<Record<string, DailyLog>>({})
   const [logItems, setLogItems] = useState<Record<string, LogItem[]>>({})
   const [notesByDate, setNotesByDate] = useState<Record<string, CalendarNote[]>>({})
+  const [projectTasksByDate, setProjectTasksByDate] = useState<Record<string, CalendarProjectTask[]>>({})
   const [availableCategories, setAvailableCategories] = useState<string[]>([])
   const [availableTags, setAvailableTags] = useState<string[]>([])
 
@@ -81,6 +89,11 @@ export default function CalendarClient() {
   const [noteModalDate, setNoteModalDate] = useState<string | null>(null)
   const [noteModalType, setNoteModalType] = useState<'all' | 'normal' | 'school'>('all')
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false)
+
+  // Project Task Modal States
+  const [taskModalDate, setTaskModalDate] = useState<string | null>(null)
+  const [taskModalStatus, setTaskModalStatus] = useState<TaskModalFilter>('all')
+  const [isTaskModalOpen, setIsTaskModalOpen] = useState(false)
 
   // Fetch month data + Notes data
   const loadMonthData = useCallback(async () => {
@@ -97,8 +110,8 @@ export default function CalendarClient() {
       const startDateStr = startDate.toISOString().split('T')[0]
       const endDateStr = endDate.toISOString().split('T')[0]
 
-      // ดึงทั้ง Daily Log Items และ Notes พร้อมกันแบบ Parallel
-      const [calendarData, notesData] = await Promise.all([
+      // ดึงทั้ง Daily Log Items, Notes และ Project Tasks พร้อมกันแบบ Parallel
+      const [calendarData, notesData, projectTasksData] = await Promise.all([
         getCalendarMonthData(currentYear, currentMonth, {
           category,
           status,
@@ -106,6 +119,7 @@ export default function CalendarClient() {
           search,
         }),
         getCalendarNotes(startDateStr, endDateStr),
+        getCalendarProjectTasks(startDateStr, endDateStr),
       ])
 
       setDailyLogs(calendarData.dailyLogs)
@@ -124,6 +138,18 @@ export default function CalendarClient() {
         notesMap[dateKey].push(note)
       })
       setNotesByDate(notesMap)
+
+      // จัดกลุ่ม Project Tasks ตามวันที่ Local Time ของผู้ใช้ (created_at)
+      const tasksMap: Record<string, CalendarProjectTask[]> = {}
+      projectTasksData.forEach((task) => {
+        const d = new Date(task.created_at)
+        const dateKey = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+        if (!tasksMap[dateKey]) {
+          tasksMap[dateKey] = []
+        }
+        tasksMap[dateKey].push(task)
+      })
+      setProjectTasksByDate(tasksMap)
     } catch (err) {
       console.error('Failed to load calendar data', err)
     } finally {
@@ -185,6 +211,18 @@ export default function CalendarClient() {
     setNoteModalDate(dateStr)
     setNoteModalType(type)
     setIsNoteModalOpen(true)
+  }
+
+  // Open Project Tasks modal
+  const handleOpenTaskModal = (
+    e: React.MouseEvent,
+    dateStr: string,
+    filterStatus: TaskModalFilter = 'all'
+  ) => {
+    e.stopPropagation() // ป้องกันไม่ให้ trigger handleCellClick
+    setTaskModalDate(dateStr)
+    setTaskModalStatus(filterStatus)
+    setIsTaskModalOpen(true)
   }
 
   // Build Calendar Matrix (42 cells: 6 weeks x 7 days)
@@ -366,6 +404,7 @@ export default function CalendarClient() {
             const dayItems = logItems[cell.dateStr] || []
             const dayLog = dailyLogs[cell.dateStr]
             const dayNotes = notesByDate[cell.dateStr] || []
+            const dayProjectTasks = projectTasksByDate[cell.dateStr] || []
             const moodInfo = dayLog?.mood ? MOOD_ICONS[dayLog.mood] : null
             const hasNote = Boolean(dayLog?.summary && dayLog.summary.trim() !== '')
 
@@ -378,6 +417,14 @@ export default function CalendarClient() {
             ).length
             const schoolNotesCount = dayNotes.filter(
               (n) => n.note_categories?.note_type === 'school'
+            ).length
+
+            // คำนวณจำนวน Project Tasks แยกตามสถานะ (งานค้าง vs เสร็จสิ้น)
+            const pendingProjectTasksCount = dayProjectTasks.filter(
+              (t) => t.status !== 'done'
+            ).length
+            const doneProjectTasksCount = dayProjectTasks.filter(
+              (t) => t.status === 'done'
             ).length
 
             return (
@@ -481,8 +528,11 @@ export default function CalendarClient() {
                   )}
                 </div>
 
-                {/* NOTE COUNT BADGES (Normal & School) */}
-                {(normalNotesCount > 0 || schoolNotesCount > 0) && (
+                {/* NOTE & PROJECT TASK BADGES */}
+                {(normalNotesCount > 0 ||
+                  schoolNotesCount > 0 ||
+                  pendingProjectTasksCount > 0 ||
+                  doneProjectTasksCount > 0) && (
                   <div className="flex flex-wrap items-center gap-1 my-0.5">
                     {/* Normal Notes Badge */}
                     {normalNotesCount > 0 && (
@@ -507,6 +557,32 @@ export default function CalendarClient() {
                       >
                         <GraduationCap className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-purple-600" />
                         <span>{schoolNotesCount}</span>
+                      </button>
+                    )}
+
+                    {/* Project Tasks: Pending (งานค้าง) Badge */}
+                    {pendingProjectTasksCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenTaskModal(e, cell.dateStr, 'pending')}
+                        className="group/btn inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 transition-colors shadow-xs"
+                        title={`งานโปรเจกต์ค้าง ${pendingProjectTasksCount} รายการ (คลิกเพื่อดู)`}
+                      >
+                        <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-600 dark:text-amber-400" />
+                        <span>{pendingProjectTasksCount}</span>
+                      </button>
+                    )}
+
+                    {/* Project Tasks: Done (เสร็จสิ้น) Badge */}
+                    {doneProjectTasksCount > 0 && (
+                      <button
+                        type="button"
+                        onClick={(e) => handleOpenTaskModal(e, cell.dateStr, 'done')}
+                        className="group/btn inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 transition-colors shadow-xs"
+                        title={`งานโปรเจกต์เสร็จสิ้น ${doneProjectTasksCount} รายการ (คลิกเพื่อดู)`}
+                      >
+                        <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-600 dark:text-emerald-400" />
+                        <span>{doneProjectTasksCount}</span>
                       </button>
                     )}
                   </div>
@@ -556,6 +632,17 @@ export default function CalendarClient() {
           notes={notesByDate[noteModalDate] || []}
           onClose={() => setIsNoteModalOpen(false)}
           onRefresh={loadMonthData}
+        />
+      )}
+
+      {/* 3. Calendar Project Task Modal (Project Tasks Grouped Viewer) */}
+      {taskModalDate && (
+        <CalendarProjectTaskModal
+          isOpen={isTaskModalOpen}
+          dateStr={taskModalDate}
+          initialStatus={taskModalStatus}
+          tasks={projectTasksByDate[taskModalDate] || []}
+          onClose={() => setIsTaskModalOpen(false)}
         />
       )}
     </div>

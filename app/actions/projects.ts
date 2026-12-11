@@ -607,3 +607,76 @@ export async function updateProjectTarget(
   revalidatePath(`/system/projects/${projectId}`)
   revalidatePath('/system/projects')
 }
+
+export interface CalendarProjectTask {
+  id: string
+  project_id: string
+  title: string
+  description: string | null
+  status: 'todo' | 'in_progress' | 'done'
+  priority: 'low' | 'medium' | 'high'
+  order_index: number
+  due_date: string | null
+  created_at: string
+  completed_at: string | null
+  projects: {
+    id: string
+    name: string
+    is_pinned?: boolean
+  }
+}
+
+/**
+ * ดึงรายการ Task ในโปรเจกต์ทั้งหมดของผู้ใช้ในช่วงวันที่สำหรับแสดงบนปฏิทิน (ยึดตาม created_at พร้อม buffer ±1-2 วันสำหรับ Local Timezone)
+ */
+export async function getCalendarProjectTasks(
+  startDate: string,
+  endDate: string
+): Promise<CalendarProjectTask[]> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) throw new Error('Unauthorized')
+
+  const start = new Date(startDate)
+  start.setDate(start.getDate() - 1)
+  const end = new Date(endDate)
+  end.setDate(end.getDate() + 2)
+
+  const startISO = start.toISOString()
+  const endISO = end.toISOString()
+
+  const buildQuery = (includePinned: boolean) => {
+    const projectFields = includePinned
+      ? 'id, name, is_pinned'
+      : 'id, name'
+
+    return supabase
+      .from('tasks')
+      .select(
+        `id, project_id, title, description, status, priority, order_index, due_date, created_at, completed_at, projects!inner(${projectFields})`
+      )
+      .eq('projects.user_id', user.id)
+      .gte('created_at', startISO)
+      .lte('created_at', endISO)
+      .order('order_index', { ascending: true })
+      .order('created_at', { ascending: true })
+  }
+
+  let { data, error } = await buildQuery(true)
+
+  if (error && error.message.includes('is_pinned')) {
+    ({ data, error } = await buildQuery(false))
+  }
+
+  if (error) {
+    console.error('Failed to fetch calendar project tasks:', error.message)
+    throw new Error(error.message)
+  }
+
+  return ((data || []) as any[]).map((row) => ({
+    ...row,
+    projects: Array.isArray(row.projects) ? row.projects[0] : row.projects,
+  })) as CalendarProjectTask[]
+}
