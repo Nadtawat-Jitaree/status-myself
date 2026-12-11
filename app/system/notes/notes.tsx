@@ -1436,14 +1436,14 @@ export default function NotesPage({ noteType, initialData }: Props) {
           </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:gap-3">
-          <Button
+          {/* <Button
             onClick={() => openPdfStudio(null)}
             variant="outline"
             className="col-span-2 sm:col-span-1 border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 gap-1.5 px-2 sm:px-4"
           >
             <PenTool className="w-4 h-4 text-blue-500" />
             สมุดจด PDF (ลายมือ)
-          </Button>
+          </Button> */}
           <Button
             onClick={() => {
               setModalFilterYear("all");
