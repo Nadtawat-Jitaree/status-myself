@@ -11,6 +11,8 @@ import {
 } from "@/lib/documents/exporter";
 import type { DocumentRecord } from "@/lib/documents/types";
 import { DocumentPaper } from "./DocumentPaper";
+import { DocumentPreviewViewport } from "./DocumentPreviewViewport";
+import { paginateDocumentItems } from "@/lib/documents/pagination";
 import Swal from "@/lib/swal";
 
 export function SharedDocumentClient({ doc }: { doc: DocumentRecord }) {
@@ -94,8 +96,10 @@ export function SharedDocumentClient({ doc }: { doc: DocumentRecord }) {
         </div>
       )}
 
-      <div className="overflow-x-auto pb-8">
-        <div className="min-w-[794px] flex justify-center">
+      <div className="max-w-5xl mx-auto pb-8">
+        <DocumentPreviewViewport
+          pageCount={paginateDocumentItems(totals.items).length}
+        >
           <DocumentPaper
             docType={doc.doc_type}
             docNumber={doc.doc_number}
@@ -115,7 +119,7 @@ export function SharedDocumentClient({ doc }: { doc: DocumentRecord }) {
             terms={doc.terms}
             pageRefs={pageRefs}
           />
-        </div>
+        </DocumentPreviewViewport>
       </div>
     </div>
   );

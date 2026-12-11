@@ -54,8 +54,10 @@ import {
   upsertCustomerAction,
 } from "@/app/actions/documents";
 import { DocumentPaper } from "./DocumentPaper";
+import { DocumentPreviewViewport } from "./DocumentPreviewViewport";
 import { SignaturePad } from "./SignaturePad";
 import { ApproveDocumentModal } from "./ApproveDocumentModal";
+import { paginateDocumentItems } from "@/lib/documents/pagination";
 
 interface ProjectWithTasks {
   id: string;
@@ -1378,8 +1380,10 @@ export function DocumentEditorClient({
         </div>
 
         {/* RIGHT PREVIEW */}
-        <div className="xl:col-span-7 bg-slate-100/80 border border-slate-200 rounded-2xl p-4 overflow-x-auto">
-          <div className="min-w-[794px] flex justify-center">
+        <div className="xl:col-span-7 bg-slate-100/80 border border-slate-200 rounded-2xl p-4">
+          <DocumentPreviewViewport
+            pageCount={paginateDocumentItems(totals.items).length}
+          >
             <DocumentPaper
               docType={docType}
               docNumber={docNumber || "DRAFT"}
@@ -1399,7 +1403,7 @@ export function DocumentEditorClient({
               terms={terms}
               pageRefs={exportPageRefs}
             />
-          </div>
+          </DocumentPreviewViewport>
         </div>
       </div>
 

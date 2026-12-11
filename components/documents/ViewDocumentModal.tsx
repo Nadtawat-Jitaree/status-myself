@@ -21,6 +21,8 @@ import {
 import { DOC_TYPE_META, type DocumentRecord } from "@/lib/documents/types";
 import { getDocumentByIdAction } from "@/app/actions/documents";
 import { DocumentPaper } from "./DocumentPaper";
+import { DocumentPreviewViewport } from "./DocumentPreviewViewport";
+import { paginateDocumentItems } from "@/lib/documents/pagination";
 
 interface ViewDocumentModalProps {
   open: boolean;
@@ -202,7 +204,9 @@ export function ViewDocumentModal({
               <span className="text-xs font-medium">กำลังโหลดเอกสาร...</span>
             </div>
           ) : (
-            <div className="min-w-[794px] flex justify-center">
+            <DocumentPreviewViewport
+              pageCount={paginateDocumentItems(totals.items).length}
+            >
               <DocumentPaper
                 docType={activeDoc.doc_type}
                 docNumber={activeDoc.doc_number}
@@ -222,7 +226,7 @@ export function ViewDocumentModal({
                 terms={activeDoc.terms}
                 pageRefs={pageRefs}
               />
-            </div>
+            </DocumentPreviewViewport>
           )}
         </div>
       </div>
