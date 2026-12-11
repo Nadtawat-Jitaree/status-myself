@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -20,13 +20,30 @@ import {
   CheckCircle2,
   Layers,
   ArrowRightCircle,
+  Download,
+  FileDown,
+  ImageDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { buildPaginationData } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import Swal from "@/lib/swal";
-import { formatCurrencyTHB } from "@/lib/documents/calculator";
+import {
+  calculateDocumentTotals,
+  formatCurrencyTHB,
+} from "@/lib/documents/calculator";
+import {
+  exportDocumentPdf,
+  exportDocumentPngQueue,
+  type ExportProgress,
+} from "@/lib/documents/exporter";
 import {
   DOC_TYPE_META,
   type DocumentRecord,
@@ -35,9 +52,11 @@ import {
 import {
   convertDocumentAction,
   deleteDocumentAction,
+  getDocumentByIdAction,
   updateDocumentStatusAction,
 } from "@/app/actions/documents";
 import { ApproveDocumentModal } from "./ApproveDocumentModal";
+import { DocumentPaper } from "./DocumentPaper";
 
 interface DocumentListClientProps {
   initialDocs: DocumentRecord[];
@@ -54,6 +73,10 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [convertingId, setConvertingId] = useState<string | null>(null);
+  const [exportingId, setExportingId] = useState<string | null>(null);
+  const [exportDoc, setExportDoc] = useState<DocumentRecord | null>(null);
+  const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
+  const exportPageRefs = useRef<(HTMLDivElement | null)[]>([]);
   const [approveModal, setApproveModal] = useState<{
     doc: DocumentRecord;
     targetStatus: string;
@@ -61,6 +84,54 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
   } | null>(null);
   const [, startTransition] = useTransition();
   const router = useRouter();
+
+  const exportTotals = useMemo(() => {
+    if (!exportDoc) return null;
+    return calculateDocumentTotals({
+      items: exportDoc.items || [],
+      discountType: exportDoc.discount_type,
+      discountValue: Number(exportDoc.discount_value || 0),
+      vatMode: exportDoc.vat_mode,
+      vatRate: Number(exportDoc.vat_rate || 0),
+      whtRate: Number(exportDoc.wht_rate || 0),
+    });
+  }, [exportDoc]);
+
+  const handleExportRow = async (doc: DocumentRecord, format: "png" | "pdf") => {
+    if (navigatingId || updatingStatusId || deletingId || convertingId || exportingId) return;
+    setExportingId(doc.id);
+    setExportProgress({
+      current: 0,
+      total: 1,
+      message: `กำลังเตรียมข้อมูลเอกสาร ${doc.doc_number}...`,
+    });
+
+    try {
+      const fullDoc = await getDocumentByIdAction(doc.id);
+      if (!fullDoc) throw new Error("ไม่พบข้อมูลเอกสาร");
+
+      exportPageRefs.current = [];
+      setExportDoc(fullDoc);
+
+      await new Promise((resolve) => setTimeout(resolve, 120));
+      const els = exportPageRefs.current.filter(
+        (el): el is HTMLDivElement => el !== null
+      );
+      if (els.length === 0) throw new Error("ไม่สามารถสร้างหน้าเอกสารได้");
+
+      if (format === "png") {
+        await exportDocumentPngQueue(els, fullDoc.doc_number, setExportProgress);
+      } else {
+        await exportDocumentPdf(els, fullDoc.doc_number, setExportProgress);
+      }
+    } catch (err: any) {
+      Swal.fire("Export ไม่สำเร็จ", err?.message || "เกิดข้อผิดพลาด", "error");
+    } finally {
+      setExportProgress(null);
+      setExportingId(null);
+      setExportDoc(null);
+    }
+  };
 
   const handleOpenDoc = (id: string) => {
     if (navigatingId || updatingStatusId) return;
@@ -289,6 +360,14 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
         </div>
       </div>
 
+      {/* Export Progress Bar */}
+      {exportProgress && (
+        <div className="bg-blue-50 border border-blue-200 text-blue-800 rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center gap-2">
+          <Loader2 className="w-4 h-4 animate-spin" />
+          <span>{exportProgress.message}</span>
+        </div>
+      )}
+
       {/* Document Table */}
       <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
         {filtered.length === 0 ? (
@@ -297,16 +376,16 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-xs text-left">
+            <table className="w-full text-xs text-left whitespace-nowrap">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                 <tr>
-                  <th className="py-3 px-4 font-semibold">เลขที่เอกสาร</th>
-                  <th className="py-3 px-4 font-semibold">ประเภท</th>
-                  <th className="py-3 px-4 font-semibold">ลูกค้า</th>
-                  <th className="py-3 px-4 font-semibold">วันที่ออก</th>
-                  <th className="py-3 px-4 font-semibold">สถานะ</th>
-                  <th className="py-3 px-4 font-semibold text-right">ยอดสุทธิ</th>
-                  <th className="py-3 px-4 font-semibold text-right">จัดการ</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">เลขที่เอกสาร</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">ประเภท</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">ลูกค้า</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">วันที่ออก</th>
+                  <th className="py-3 px-4 font-semibold whitespace-nowrap">สถานะ</th>
+                  <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">ยอดสุทธิ</th>
+                  <th className="py-3 px-4 font-semibold text-right whitespace-nowrap">จัดการ</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -442,11 +521,52 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
                               {approveAction.label}
                             </Button>
                           )}
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={
+                                  !!navigatingId ||
+                                  !!updatingStatusId ||
+                                  !!deletingId ||
+                                  !!convertingId ||
+                                  !!exportingId
+                                }
+                                className="h-7 px-2 text-xs gap-1"
+                              >
+                                {exportingId === doc.id ? (
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                ) : (
+                                  <Download className="w-3.5 h-3.5" />
+                                )}
+                                Export
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onClick={() => handleExportRow(doc, "png")}
+                                className="text-xs gap-2 cursor-pointer"
+                              >
+                                <ImageDown className="w-3.5 h-3.5" />
+                                Export PNG (ทีละหน้า)
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => handleExportRow(doc, "pdf")}
+                                className="text-xs gap-2 cursor-pointer"
+                              >
+                                <FileDown className="w-3.5 h-3.5" />
+                                Export PDF
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+
                           <Button
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={!!navigatingId || !!updatingStatusId || !!deletingId}
+                            disabled={!!navigatingId || !!updatingStatusId || !!deletingId || !!exportingId}
                             onClick={() => handleOpenDoc(doc.id)}
                             className="h-7 px-2 text-xs gap-1"
                           >
@@ -603,6 +723,34 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
         onClose={() => setApproveModal(null)}
         onConfirm={handleConfirmApprove}
       />
+
+      {/* Off-screen A4 renderer สำหรับ Export PNG/PDF จากหน้ารายการ */}
+      {exportDoc && exportTotals && (
+        <div
+          aria-hidden="true"
+          className="fixed left-[-99999px] top-0 pointer-events-none"
+        >
+          <DocumentPaper
+            docType={exportDoc.doc_type}
+            docNumber={exportDoc.doc_number}
+            projectName={exportDoc.project_name}
+            issueDate={exportDoc.issue_date}
+            dueDate={exportDoc.due_date}
+            templateId={exportDoc.template_id}
+            themeColor={exportDoc.theme_color}
+            issuer={exportDoc.issuer_snapshot}
+            customer={exportDoc.customer_snapshot}
+            signature={exportDoc.signature_snapshot}
+            totals={exportTotals}
+            vatMode={exportDoc.vat_mode}
+            vatRate={Number(exportDoc.vat_rate || 0)}
+            whtRate={Number(exportDoc.wht_rate || 0)}
+            notes={exportDoc.notes}
+            terms={exportDoc.terms}
+            pageRefs={exportPageRefs}
+          />
+        </div>
+      )}
     </div>
   );
 }
