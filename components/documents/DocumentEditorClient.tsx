@@ -91,6 +91,7 @@ export function DocumentEditorClient({
   const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
 
   const [docId, setDocId] = useState<string | undefined>(initialDoc?.id);
+  const [childDoc, setChildDoc] = useState(initialDoc?.child_document || null);
   const [docType, setDocType] = useState<DocumentType>(
     initialDoc?.doc_type || defaultDocType
   );
@@ -368,21 +369,27 @@ export function DocumentEditorClient({
 
   const handleConvert = async (targetType: DocumentType) => {
     if (!docId) return;
-    startTransition(async () => {
-      try {
-        const newDoc = await convertDocumentAction(docId, targetType);
-        await Swal.fire({
-          icon: "success",
-          title: `สร้าง${DOC_TYPE_META[targetType].labelTh}สำเร็จ`,
-          text: `เลขที่: ${newDoc.doc_number}`,
-          timer: 1500,
-          showConfirmButton: false,
-        });
-        router.push(`/system/documents/${newDoc.id}`);
-      } catch (err: any) {
-        Swal.fire("เกิดข้อผิดพลาด", err.message, "error");
-      }
-    });
+    setIsSavingDoc(true);
+    try {
+      const newDoc = await convertDocumentAction(docId, targetType);
+      setChildDoc({
+        id: newDoc.id,
+        doc_type: newDoc.doc_type,
+        doc_number: newDoc.doc_number,
+      });
+      await Swal.fire({
+        icon: "success",
+        title: `สร้าง${DOC_TYPE_META[targetType].labelTh}สำเร็จ`,
+        text: `เลขที่: ${newDoc.doc_number}`,
+        timer: 1500,
+        showConfirmButton: false,
+      });
+      router.push(`/system/documents/${newDoc.id}`);
+    } catch (err: any) {
+      Swal.fire("ไม่สามารถสร้างได้", err.message, "error");
+    } finally {
+      setIsSavingDoc(false);
+    }
   };
 
   const handleShare = async () => {
@@ -469,30 +476,58 @@ export function DocumentEditorClient({
 
         <div className="flex flex-wrap items-center gap-2">
           {docId && docType === "quotation" && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleConvert("billing_note")}
-              disabled={isPending}
-              className="gap-1.5 text-blue-700 border-blue-200 hover:bg-blue-50"
-            >
-              <ArrowRightCircle className="w-4 h-4" />
-              แปลงเป็นใบวางบิล
-            </Button>
+            childDoc && childDoc.doc_type === "billing_note" ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => router.push(`/system/documents/${childDoc.id}`)}
+                className="gap-1.5 text-blue-700 border-blue-200 bg-blue-50/70 hover:bg-blue-100"
+                title="สร้างใบวางบิลแล้ว (ลบใบวางบิลเดิมหากต้องการสร้างใหม่)"
+              >
+                <ArrowRightCircle className="w-4 h-4" />
+                ดูใบวางบิล ({childDoc.doc_number})
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleConvert("billing_note")}
+                disabled={isLocked}
+                className="gap-1.5 text-blue-700 border-blue-200 hover:bg-blue-50"
+              >
+                <ArrowRightCircle className="w-4 h-4" />
+                สร้างใบวางบิล
+              </Button>
+            )
           )}
-          {docId && (docType === "quotation" || docType === "billing_note") && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleConvert("receipt")}
-              disabled={isPending}
-              className="gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
-            >
-              <ArrowRightCircle className="w-4 h-4" />
-              ออกใบเสร็จรับเงิน
-            </Button>
+          {docId && docType === "billing_note" && (
+            childDoc && childDoc.doc_type === "receipt" ? (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => router.push(`/system/documents/${childDoc.id}`)}
+                className="gap-1.5 text-emerald-700 border-emerald-200 bg-emerald-50/70 hover:bg-emerald-100"
+                title="สร้างใบเสร็จรับเงินแล้ว (ลบใบเสร็จเดิมหากต้องการสร้างใหม่)"
+              >
+                <ArrowRightCircle className="w-4 h-4" />
+                ดูใบเสร็จ ({childDoc.doc_number})
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => handleConvert("receipt")}
+                disabled={isLocked}
+                className="gap-1.5 text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+              >
+                <ArrowRightCircle className="w-4 h-4" />
+                สร้างใบเสร็จรับเงิน
+              </Button>
+            )
           )}
           {docId && (
             <Button

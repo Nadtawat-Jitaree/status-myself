@@ -127,6 +127,11 @@ export interface DocumentRecord {
   created_at: string;
   updated_at: string;
   items?: CalculatedLineItem[];
+  child_document?: {
+    id: string;
+    doc_type: DocumentType;
+    doc_number: string;
+  } | null;
 }
 
 export const DOC_TYPE_META: Record<

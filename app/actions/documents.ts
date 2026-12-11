@@ -71,9 +71,24 @@ export async function getDocumentByIdAction(
     .eq("document_id", doc.id)
     .order("sort_order", { ascending: true });
 
+  const { data: childDoc } = await supabase
+    .from("documents")
+    .select("id, doc_type, doc_number")
+    .eq("parent_document_id", doc.id)
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+
   return {
     ...(doc as DocumentRecord),
     items: (items || []) as any[],
+    child_document: childDoc
+      ? {
+          id: childDoc.id,
+          doc_type: childDoc.doc_type as DocumentType,
+          doc_number: childDoc.doc_number,
+        }
+      : null,
   };
 }
 
@@ -278,8 +293,36 @@ export async function convertDocumentAction(
   sourceId: string,
   targetType: DocumentType
 ): Promise<DocumentRecord> {
+  const { supabase, user } = await requirePremiumUser();
   const source = await getDocumentByIdAction(sourceId);
   if (!source) throw new Error("ไม่พบเอกสารต้นทาง");
+
+  // บังคับขั้นตอน: ใบเสนอราคา -> ใบวางบิล -> ใบเสร็จรับเงิน
+  if (source.doc_type === "quotation" && targetType !== "billing_note") {
+    throw new Error("ใบเสนอราคาสามารถนำไปสร้างเป็นใบวางบิลได้เท่านั้น");
+  }
+  if (source.doc_type === "billing_note" && targetType !== "receipt") {
+    throw new Error("ใบวางบิลสามารถนำไปสร้างเป็นใบเสร็จรับเงินได้เท่านั้น");
+  }
+  if (source.doc_type === "receipt") {
+    throw new Error("ใบเสร็จรับเงินเป็นขั้นตอนสุดท้ายแล้ว");
+  }
+
+  // ตรวจสอบว่าเคยสร้างเอกสารขั้นถัดไปแล้วหรือยัง (หากลบอันเก่าแล้วจะสร้างใหม่ได้)
+  const { data: existingChild } = await supabase
+    .from("documents")
+    .select("id, doc_number")
+    .eq("parent_document_id", source.id)
+    .eq("doc_type", targetType)
+    .eq("user_id", user.id)
+    .limit(1)
+    .maybeSingle();
+
+  if (existingChild) {
+    throw new Error(
+      `เอกสารนี้ได้สร้าง${DOC_TYPE_META[targetType].labelTh}ไปแล้ว (${existingChild.doc_number}) หากต้องการสร้างใหม่ กรุณาลบเอกสารเดิมก่อน`
+    );
+  }
 
   const today = new Date().toISOString().slice(0, 10);
   return saveDocumentAction({
