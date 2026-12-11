@@ -23,6 +23,8 @@ import {
   Download,
   FileDown,
   ImageDown,
+  Eye,
+  Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -57,6 +59,7 @@ import {
 } from "@/app/actions/documents";
 import { ApproveDocumentModal } from "./ApproveDocumentModal";
 import { DocumentPaper } from "./DocumentPaper";
+import { ViewDocumentModal } from "./ViewDocumentModal";
 
 interface DocumentListClientProps {
   initialDocs: DocumentRecord[];
@@ -82,6 +85,7 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
     targetStatus: string;
     label: string;
   } | null>(null);
+  const [viewDoc, setViewDoc] = useState<DocumentRecord | null>(null);
   const [, startTransition] = useTransition();
   const router = useRouter();
 
@@ -562,26 +566,45 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
                             </DropdownMenuContent>
                           </DropdownMenu>
 
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            disabled={!!navigatingId || !!updatingStatusId || !!deletingId || !!exportingId}
-                            onClick={() => handleOpenDoc(doc.id)}
-                            className="h-7 px-2 text-xs gap-1"
-                          >
-                            {navigatingId === doc.id ? (
-                              <>
-                                <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                กำลังเปิด...
-                              </>
-                            ) : (
-                              <>
-                                <ExternalLink className="w-3.5 h-3.5" />
-                                เปิด
-                              </>
-                            )}
-                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                disabled={!!navigatingId || !!updatingStatusId || !!deletingId || !!exportingId}
+                                className="h-7 px-2 text-xs gap-1"
+                              >
+                                {navigatingId === doc.id ? (
+                                  <>
+                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    กำลังเปิด...
+                                  </>
+                                ) : (
+                                  <>
+                                    <ExternalLink className="w-3.5 h-3.5" />
+                                    เปิด
+                                  </>
+                                )}
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem
+                                onClick={() => setViewDoc(doc)}
+                                className="text-xs gap-2 cursor-pointer"
+                              >
+                                <Eye className="w-3.5 h-3.5" />
+                                ดูเอกสาร
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => handleOpenDoc(doc.id)}
+                                className="text-xs gap-2 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                แก้ไขเอกสาร
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
                           <Button
                             type="button"
                             variant="outline"
@@ -722,6 +745,13 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
         isConfirming={!!updatingStatusId}
         onClose={() => setApproveModal(null)}
         onConfirm={handleConfirmApprove}
+      />
+
+      <ViewDocumentModal
+        open={!!viewDoc}
+        doc={viewDoc}
+        onClose={() => setViewDoc(null)}
+        onEdit={(id) => handleOpenDoc(id)}
       />
 
       {/* Off-screen A4 renderer สำหรับ Export PNG/PDF จากหน้ารายการ */}
