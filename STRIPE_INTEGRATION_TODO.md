@@ -62,7 +62,7 @@ STRIPE_PRICE_MONTHLY=price_...
 STRIPE_PRICE_YEARLY=price_...
 
 # Application domain
-NEXT_PUBLIC_APP_URL=http://localhost:3000
+NEXT_PUBLIC_APP_URL=http://localhost:3009
 ```
 
 ### 2. How the Integration Works
@@ -85,7 +85,7 @@ Use Stripe's official test credentials in Test Mode:
 - **PromptPay**: In test mode, Stripe provides simulated QR code payment buttons.
 - **Webhook Testing**: Use the Stripe CLI to listen and forward events locally:
   ```bash
-  stripe listen --forward-to localhost:3000/api/stripe/webhook
+  stripe listen --forward-to localhost:3009/api/stripe/webhook
   ```
 
 ### 4. Next Steps

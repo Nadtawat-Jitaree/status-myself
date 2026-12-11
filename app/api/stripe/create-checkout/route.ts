@@ -63,7 +63,7 @@ export async function POST(req: NextRequest) {
     const origin =
       req.headers.get("origin") ||
       process.env.NEXT_PUBLIC_APP_URL ||
-      "http://localhost:3000";
+      "http://localhost:3009";
 
     // สร้าง Checkout Session
     // รองรับทั้งแบบระบุ Price ID และ Dynamic price_data ในกรณีที่ผู้ใช้ยังไม่ได้สร้าง Price ใน Stripe Dashboard
