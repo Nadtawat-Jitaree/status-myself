@@ -125,6 +125,7 @@ export interface SaveDocumentPayload {
   issue_date: string;
   due_date?: string | null;
   project_id?: string | null;
+  project_name?: string | null;
   customer_id?: string | null;
   parent_document_id?: string | null;
   template_id: TemplateId;
@@ -196,6 +197,7 @@ export async function saveDocumentAction(
     user_id: user.id,
     customer_id: payload.customer_id || null,
     project_id: payload.project_id || null,
+    project_name: payload.project_name?.trim() || null,
     parent_document_id: payload.parent_document_id || null,
     doc_type: payload.doc_type,
     doc_number: docNumber!,
@@ -331,6 +333,7 @@ export async function convertDocumentAction(
     issue_date: today,
     due_date: null,
     project_id: source.project_id || null,
+    project_name: source.project_name || null,
     customer_id: source.customer_id || null,
     parent_document_id: source.id,
     template_id: source.template_id,

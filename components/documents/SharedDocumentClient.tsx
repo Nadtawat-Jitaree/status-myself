@@ -99,6 +99,7 @@ export function SharedDocumentClient({ doc }: { doc: DocumentRecord }) {
           <DocumentPaper
             docType={doc.doc_type}
             docNumber={doc.doc_number}
+            projectName={doc.project_name}
             issueDate={doc.issue_date}
             dueDate={doc.due_date}
             templateId={doc.template_id}

@@ -17,6 +17,7 @@ import {
 export interface DocumentPaperProps {
   docType: DocumentType;
   docNumber: string;
+  projectName?: string | null;
   issueDate: string;
   dueDate?: string | null;
   templateId: TemplateId;
@@ -47,6 +48,7 @@ function formatDateTh(dateStr?: string | null): string {
 export function DocumentPaper({
   docType,
   docNumber,
+  projectName,
   issueDate,
   dueDate,
   templateId,
@@ -217,6 +219,15 @@ export function DocumentPaper({
                         </span>
                       </div>
                     </div>
+
+                    {projectName && (
+                      <div className="col-span-12 pt-2 border-t border-slate-200/80 flex items-center gap-2">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                          ชื่องาน / Project:
+                        </span>
+                        <span className="font-bold text-slate-900">{projectName}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (

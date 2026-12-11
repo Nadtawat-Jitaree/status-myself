@@ -98,6 +98,7 @@ export interface DocumentRecord {
   user_id: string;
   customer_id?: string | null;
   project_id?: string | null;
+  project_name?: string | null;
   parent_document_id?: string | null;
   doc_type: DocumentType;
   doc_number: string;

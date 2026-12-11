@@ -102,6 +102,7 @@ export function DocumentEditorClient({
   );
   const [dueDate, setDueDate] = useState(initialDoc?.due_date || "");
   const [projectId, setProjectId] = useState<string>(initialDoc?.project_id || "");
+  const [projectName, setProjectName] = useState<string>(initialDoc?.project_name || "");
   const [templateId, setTemplateId] = useState<TemplateId>(
     initialDoc?.template_id || "standard"
   );
@@ -291,6 +292,7 @@ export function DocumentEditorClient({
     }
 
     setProjectId(proj.id);
+    setProjectName(proj.name);
     setItems((prev) => {
       const cleaned = prev.filter((i) => i.name.trim() !== "" || i.unit_price > 0);
       const newRows: DocumentItemInput[] = tasksToAdd.map((t, idx) => ({
@@ -328,6 +330,7 @@ export function DocumentEditorClient({
         issue_date: issueDate,
         due_date: dueDate || null,
         project_id: projectId || null,
+        project_name: projectName || null,
         customer_id: selectedCustomerId || null,
         parent_document_id: initialDoc?.parent_document_id || null,
         template_id: templateId,
@@ -625,6 +628,15 @@ export function DocumentEditorClient({
                     {DOC_TYPE_META[t].labelTh}
                   </button>
                 ))}
+              </div>
+
+              <div className="space-y-1">
+                <Label className="text-xs">ชื่องาน / โปรเจกต์ (เขียนเอง หรือดึงจาก Project)</Label>
+                <Input
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  placeholder="เช่น ออกแบบและพัฒนาเว็บไซต์บริษัท"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
@@ -976,6 +988,15 @@ export function DocumentEditorClient({
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
+              <div className="space-y-1">
+                <Label className="text-xs">ชื่องาน / โปรเจกต์ (เขียนเอง หรือดึงจาก Project)</Label>
+                <Input
+                  value={projectName}
+                  onChange={(e) => setProjectName(e.target.value)}
+                  placeholder="เช่น ออกแบบและพัฒนาเว็บไซต์บริษัท"
+                />
+              </div>
+
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label className="text-xs">ส่วนลดท้ายบิล</Label>
@@ -1129,6 +1150,7 @@ export function DocumentEditorClient({
             <DocumentPaper
               docType={docType}
               docNumber={docNumber || "DRAFT"}
+              projectName={projectName}
               issueDate={issueDate}
               dueDate={dueDate}
               templateId={templateId}

@@ -59,6 +59,7 @@ CREATE TABLE IF NOT EXISTS public.documents (
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   customer_id uuid REFERENCES public.customers(id) ON DELETE SET NULL,
   project_id uuid REFERENCES public.projects(id) ON DELETE SET NULL,
+  project_name text,
   parent_document_id uuid REFERENCES public.documents(id) ON DELETE SET NULL,
   doc_type text NOT NULL CHECK (doc_type IN ('quotation', 'billing_note', 'receipt')),
   doc_number text NOT NULL,

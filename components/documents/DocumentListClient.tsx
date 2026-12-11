@@ -40,8 +40,11 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
     if (search.trim()) {
       const q = search.toLowerCase();
       const custName = d.customer_snapshot?.name?.toLowerCase() || "";
+      const projName = d.project_name?.toLowerCase() || "";
       return (
-        d.doc_number.toLowerCase().includes(q) || custName.includes(q)
+        d.doc_number.toLowerCase().includes(q) ||
+        custName.includes(q) ||
+        projName.includes(q)
       );
     }
     return true;
@@ -209,6 +212,11 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
                         >
                           {doc.doc_number}
                         </Link>
+                        {doc.project_name && (
+                          <p className="text-[11px] font-normal text-slate-500 mt-0.5">
+                            {doc.project_name}
+                          </p>
+                        )}
                       </td>
                       <td className="py-3 px-4 text-slate-600">{meta.labelTh}</td>
                       <td className="py-3 px-4 text-slate-800 font-medium">
