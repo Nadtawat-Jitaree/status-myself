@@ -81,7 +81,7 @@ export function DocumentPaper({
             }}
             data-doc-page="true"
             style={{ width: "794px", minHeight: "1123px", height: "1123px" }}
-            className="bg-white text-slate-900 shadow-lg border border-slate-200 relative flex flex-col justify-between overflow-hidden shrink-0 select-none"
+            className="bg-white text-slate-900 border border-slate-200 relative flex flex-col justify-between overflow-hidden shrink-0 select-none"
           >
             {/* Top Accent Bar สำหรับ Modern Template */}
             {isModern && (

@@ -103,7 +103,7 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <Link
           href="/system/documents/new?type=quotation"
-          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-blue-400 hover:shadow-sm transition-all"
+          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-blue-400"
         >
           <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
             <FileText className="w-5 h-5" />
@@ -116,7 +116,7 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
 
         <Link
           href="/system/documents/new?type=billing_note"
-          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm transition-all"
+          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-amber-400"
         >
           <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
             <FileSpreadsheet className="w-5 h-5" />
@@ -129,7 +129,7 @@ export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
 
         <Link
           href="/system/documents/new?type=receipt"
-          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-emerald-400 hover:shadow-sm transition-all"
+          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-emerald-400"
         >
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
             <Receipt className="w-5 h-5" />

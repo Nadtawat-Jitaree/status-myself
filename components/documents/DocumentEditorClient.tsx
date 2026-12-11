@@ -450,7 +450,7 @@ export function DocumentEditorClient({
     >
       {/* Top Action Bar */}
       <div
-        className={`flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs ${
+        className={`flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-3.5 ${
           isLocked ? "pointer-events-none opacity-80" : ""
         }`}
       >
@@ -591,7 +591,7 @@ export function DocumentEditorClient({
 
       {/* Split Screen: Form Left + Preview Right */}
       <div
-        className={`grid grid-cols-1 xl:grid-cols-12 gap-6 items-start transition-opacity ${
+        className={`grid grid-cols-1 xl:grid-cols-12 gap-6 items-start ${
           isLocked ? "pointer-events-none opacity-70 select-none" : ""
         }`}
       >
@@ -616,7 +616,7 @@ export function DocumentEditorClient({
                       setDocType(t);
                       setThemeColor(DOC_TYPE_META[t].defaultColor);
                     }}
-                    className={`py-2 px-2 rounded-lg text-xs font-semibold border transition-all ${
+                    className={`py-2 px-2 rounded-lg text-xs font-semibold border ${
                       docType === t
                         ? "bg-slate-900 text-white border-slate-900"
                         : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
@@ -691,7 +691,7 @@ export function DocumentEditorClient({
                         title={c.label}
                         onClick={() => setThemeColor(c.value)}
                         style={{ backgroundColor: c.value }}
-                        className={`w-6 h-6 rounded-full transition-transform ${
+                        className={`w-6 h-6 rounded-full ${
                           themeColor === c.value
                             ? "ring-2 ring-offset-2 ring-slate-900 scale-110"
                             : "opacity-80 hover:opacity-100"
@@ -1151,7 +1151,7 @@ export function DocumentEditorClient({
       {/* Modal ดึงงานจาก Project */}
       {showProjectModal && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-xl">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-5 space-y-4 border border-slate-200">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold flex items-center gap-2">
                 <FolderKanban className="w-5 h-5 text-purple-600" />

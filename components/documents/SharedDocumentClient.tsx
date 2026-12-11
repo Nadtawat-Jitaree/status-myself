@@ -55,7 +55,7 @@ export function SharedDocumentClient({ doc }: { doc: DocumentRecord }) {
 
   return (
     <div className="min-h-screen bg-slate-100 py-6 px-4 space-y-4">
-      <div className="max-w-[794px] mx-auto flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-3.5 shadow-xs">
+      <div className="max-w-[794px] mx-auto flex flex-wrap items-center justify-between gap-3 bg-white border border-slate-200 rounded-2xl p-3.5">
         <div>
           <p className="text-sm font-bold text-slate-900">
             เอกสารเลขที่: {doc.doc_number}

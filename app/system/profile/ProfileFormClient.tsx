@@ -324,7 +324,7 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
       <form
         onSubmit={handleSubmit}
         className={cn(
-          "flex flex-col gap-8 transition-opacity",
+          "flex flex-col gap-8",
           isBusy && "pointer-events-none opacity-70 select-none"
         )}
       >
@@ -702,7 +702,7 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
                       type="button"
                       onClick={() => setEntityType("individual")}
                       className={cn(
-                        "flex items-center gap-2.5 p-3 rounded-xl border-2 text-left transition-all",
+                        "flex items-center gap-2.5 p-3 rounded-xl border-2 text-left",
                         entityType === "individual"
                           ? "border-blue-600 bg-blue-50/70 text-blue-900"
                           : "border-slate-200 hover:border-slate-300"
@@ -718,7 +718,7 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
                       type="button"
                       onClick={() => setEntityType("company")}
                       className={cn(
-                        "flex items-center gap-2.5 p-3 rounded-xl border-2 text-left transition-all",
+                        "flex items-center gap-2.5 p-3 rounded-xl border-2 text-left",
                         entityType === "company"
                           ? "border-blue-600 bg-blue-50/70 text-blue-900"
                           : "border-slate-200 hover:border-slate-300"
@@ -738,7 +738,7 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
                   <div className="flex flex-col items-center gap-2">
                     <div
                       onClick={() => logoInputRef.current?.click()}
-                      className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-500 transition-colors"
+                      className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-500"
                     >
                       {businessLogoUrl ? (
                         <img
