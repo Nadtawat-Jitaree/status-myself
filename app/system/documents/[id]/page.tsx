@@ -31,6 +31,7 @@ export default async function EditDocumentPage({
 
   return (
     <DocumentEditorClient
+      key={`${doc.id}-${doc.updated_at}`}
       profile={profile}
       initialDoc={doc}
       initialCustomers={customers}

@@ -411,6 +411,8 @@ export function DocumentEditorClient({
 
       setDocId(saved.id);
       setDocNumber(saved.doc_number);
+      setProjectId(saved.project_id || "");
+      setProjectName(saved.project_name ?? projectName.trim());
 
       await Swal.fire({
         icon: "success",

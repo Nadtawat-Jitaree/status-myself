@@ -285,6 +285,7 @@ export async function saveDocumentAction(
   }
 
   revalidatePath("/system/documents");
+  revalidatePath(`/system/documents/${savedDoc.id}`);
   return {
     ...(savedDoc as DocumentRecord),
     items: totals.items,
