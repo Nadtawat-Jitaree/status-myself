@@ -105,18 +105,29 @@ export function FloatingDailyChecklist() {
   const renderMissionItem = (mission: DailyMission) => {
     const done = mission.is_completed_today;
     const isPending = pendingIds.has(mission.id);
+    const isDisabled = isPending || isRefreshing;
 
     return (
       <button
         key={mission.id}
         type="button"
-        disabled={isPending}
-        onClick={() => toggleCompletion(mission.id)}
-        className={`w-full text-left flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors duration-200 active:scale-[0.99] ${
+        disabled={isDisabled}
+        onClick={() => {
+          if (!isDisabled) toggleCompletion(mission.id);
+        }}
+        className={`w-full text-left flex items-start gap-2.5 rounded-xl border px-3 py-2.5 transition-colors duration-200 ${
+          isDisabled ? "" : "active:scale-[0.99]"
+        } ${
           done
-            ? "border-emerald-200/80 bg-emerald-50/75 hover:bg-emerald-50"
-            : "border-slate-200/60 bg-slate-50/60 hover:bg-slate-100/70 hover:border-slate-300/70"
-        } ${isPending ? "opacity-75 cursor-wait" : "cursor-pointer"}`}
+            ? `border-emerald-200/80 bg-emerald-50/75 ${isDisabled ? "" : "hover:bg-emerald-50"}`
+            : `border-slate-200/60 bg-slate-50/60 ${isDisabled ? "" : "hover:bg-slate-100/70 hover:border-slate-300/70"}`
+        } ${
+          isRefreshing
+            ? "opacity-60 cursor-not-allowed"
+            : isPending
+            ? "opacity-75 cursor-wait"
+            : "cursor-pointer"
+        }`}
       >
         {/* Checkbox */}
         <span
@@ -289,7 +300,7 @@ export function FloatingDailyChecklist() {
                 disabled={isRefreshing}
                 title="รีเฟรชข้อมูลล่าสุด"
                 aria-label="รีเฟรชข้อมูลล่าสุด"
-                className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700"
+                className="h-7 w-7 rounded-lg text-slate-400 hover:text-slate-700 disabled:pointer-events-auto disabled:cursor-not-allowed"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${isRefreshing ? "animate-spin" : ""}`}
