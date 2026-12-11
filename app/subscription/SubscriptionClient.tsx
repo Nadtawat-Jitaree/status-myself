@@ -27,6 +27,8 @@ interface SubscriptionClientProps {
 // รายการ feature เหมือนกันทั้งสองแพ็กเกจ — ต่างแค่จำนวนวัน
 const PREMIUM_FEATURES = [
   "ปลดล็อคทุกฟีเจอร์ในระบบ",
+  "ออกใบเสนอราคา / ใบวางบิล / ใบเสร็จรับเงิน (Export PDF & PNG + วาดลายเซ็น)",
+  "ดึงงานจาก Project มาออกเอกสาร & ส่งลิงก์ให้ลูกค้า",
   "โน้ตทั่วไป",
   "โน้ตมหาวิทยาลัย",
   "โปรเจกต์จัดการไทม์ไลน์งาน",
@@ -34,6 +36,7 @@ const PREMIUM_FEATURES = [
   "ระบบบันทึกทักษะ & แต้มประสบการณ์",
   "Dashboard สรุปภาพรวม & สถิติ",
   "Role Premium แสดงบน Navbar",
+  "โควต้าสร้างรายการสูงสุด 500 รายการ/วัน ต่อหมวดหมู่ (รวมเอกสารธุรกิจ & รายชื่อลูกค้า)",
 ];
 
 const FREE_CAN = [
@@ -43,6 +46,7 @@ const FREE_CAN = [
 ];
 
 const FREE_CANNOT = [
+  "ออกใบเสนอราคา / ใบวางบิล / ใบเสร็จรับเงิน",
   "โน้ตทั่วไป",
   "โน้ตมหาวิทยาลัย",
   "โปรเจกต์จัดการไทม์ไลน์งาน",
@@ -333,6 +337,17 @@ export function SubscriptionClient({
             256-bit SSL
           </div>
         </div>
+      </div>
+
+      {/* Daily Quota Info */}
+      <div className="max-w-2xl mx-auto rounded-2xl border border-amber-200/70 dark:border-amber-800/50 bg-amber-50/50 dark:bg-amber-950/20 px-6 py-4 text-center">
+        <p className="text-[11px] font-bold uppercase tracking-widest text-amber-600 dark:text-amber-400 mb-1.5">
+          โควต้าการใช้งานรายวัน (Daily Quota)
+        </p>
+        <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          สมาชิก Premium สามารถสร้างรายการใหม่ได้สูงสุด <span className="font-bold text-slate-900 dark:text-white">500 ครั้ง/วัน</span> ต่อหมวดหมู่
+          (ครอบคลุม โน้ต, โปรเจกต์, งานในโปรเจกต์, ปฏิทิน, ทักษะ, ภารกิจรายวัน, เอกสารธุรกิจ และรายชื่อลูกค้า) โดยรีเซ็ตอัตโนมัติทุกเที่ยงคืน (Asia/Bangkok)
+        </p>
       </div>
 
       {/* FAQ */}

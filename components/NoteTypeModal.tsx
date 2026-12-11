@@ -104,6 +104,14 @@ export default function NoteTypeModal({
       hoverBg: "hover:bg-teal-50/50 dark:hover:bg-teal-950/20",
       textColor: "group-hover:text-teal-600 dark:group-hover:text-teal-400",
     },
+    {
+      title: "เอกสารธุรกิจ (QT/BL/RC)",
+      href: "/system/documents",
+      image: "/notes.webp",
+      hoverBorder: "hover:border-rose-400",
+      hoverBg: "hover:bg-rose-50/50 dark:hover:bg-rose-950/20",
+      textColor: "group-hover:text-rose-600 dark:group-hover:text-rose-400",
+    },
   ];
 
   const handleItemClick = async (

@@ -1,7 +1,8 @@
 ﻿"use client";
 
 import React, { useState, useRef, useTransition } from "react";
-import { ProfileRecord, updateProfile, uploadAvatarFile } from "@/app/actions/profile";
+import { ProfileRecord, updateProfile, uploadAvatarFile, uploadBusinessAsset } from "@/app/actions/profile";
+import { SignaturePad } from "@/components/documents/SignaturePad";
 import { AVATAR_PRESETS } from "@/lib/avatar-presets";
 import { QualityIconRenderer } from "@/lib/lucide-icons";
 import { AvatarDisplay } from "@/components/AvatarDisplay";
@@ -18,6 +19,11 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import {
+  Building2,
+  UserCheck,
+  FileText,
+  Landmark,
+  ImagePlus,
   User,
   Upload,
   SquareUser,
@@ -58,6 +64,71 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
   const [tiktokUrl, setTiktokUrl] = useState(
     initialProfile?.tiktok_url || ""
   );
+
+  // Business / Document Settings
+  const [entityType, setEntityType] = useState<"individual" | "company">(
+    initialProfile?.entity_type === "company" ? "company" : "individual"
+  );
+  const [businessName, setBusinessName] = useState(
+    initialProfile?.business_name || initialProfile?.display_name || ""
+  );
+  const [branchName, setBranchName] = useState(
+    initialProfile?.branch_name || "สำนักงานใหญ่"
+  );
+  const [taxId, setTaxId] = useState(initialProfile?.tax_id || "");
+  const [isVatRegistered, setIsVatRegistered] = useState(
+    Boolean(initialProfile?.is_vat_registered)
+  );
+  const [businessPhone, setBusinessPhone] = useState(
+    initialProfile?.business_phone || initialProfile?.tel || ""
+  );
+  const [businessEmail, setBusinessEmail] = useState(
+    initialProfile?.business_email || ""
+  );
+  const [businessAddress, setBusinessAddress] = useState(
+    initialProfile?.business_address || initialProfile?.address || ""
+  );
+  const [businessLogoUrl, setBusinessLogoUrl] = useState(
+    initialProfile?.business_logo_url || ""
+  );
+  const [pendingLogoFile, setPendingLogoFile] = useState<File | null>(null);
+  const [isOptimizingLogo, setIsOptimizingLogo] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement>(null);
+  const [isSaving, setIsSaving] = useState(false);
+
+  const [signatureUrl, setSignatureUrl] = useState<string | null>(
+    initialProfile?.signature_url || null
+  );
+  const [signatureDataUrl, setSignatureDataUrl] = useState<string | null>(null);
+  const [signerName, setSignerName] = useState(
+    initialProfile?.signer_name || initialProfile?.display_name || ""
+  );
+  const [signerPosition, setSignerPosition] = useState(
+    initialProfile?.signer_position || ""
+  );
+
+  const [bankName, setBankName] = useState(
+    initialProfile?.bank_info?.bank_name || ""
+  );
+  const [accountName, setAccountName] = useState(
+    initialProfile?.bank_info?.account_name || ""
+  );
+  const [accountNumber, setAccountNumber] = useState(
+    initialProfile?.bank_info?.account_number || ""
+  );
+  const [promptpay, setPromptpay] = useState(
+    initialProfile?.bank_info?.promptpay || ""
+  );
+
+  const [defaultVatRate, setDefaultVatRate] = useState(
+    String(initialProfile?.default_vat_rate ?? 7)
+  );
+  const [defaultWhtRate, setDefaultWhtRate] = useState(
+    String(initialProfile?.default_wht_rate ?? 0)
+  );
+  const [qtPrefix, setQtPrefix] = useState(initialProfile?.qt_prefix || "QT");
+  const [blPrefix, setBlPrefix] = useState(initialProfile?.bl_prefix || "BL");
+  const [rcPrefix, setRcPrefix] = useState(initialProfile?.rc_prefix || "RC");
 
   // Upload & Optimize State
   const [isOptimizing, setIsOptimizing] = useState(false);
@@ -105,16 +176,41 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleLogoFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      Swal.fire("ชนิดไฟล์ไม่ถูกต้อง", "กรุณาเลือกไฟล์รูปภาพเท่านั้น", "error");
+      return;
+    }
+    try {
+      setIsOptimizingLogo(true);
+      const result = await optimizeImageToWebP(file, {
+        maxWidth: 512,
+        maxHeight: 512,
+        quality: 0.9,
+        fileNamePrefix: "logo",
+      });
+      setPendingLogoFile(result.file);
+      setBusinessLogoUrl(result.previewUrl);
+    } catch (err: any) {
+      Swal.fire("ไม่สามารถแปลงโลโก้ได้", err?.message || "เกิดข้อผิดพลาด", "error");
+    } finally {
+      setIsOptimizingLogo(false);
+    }
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSaving) return;
 
     if (!displayName.trim()) {
       Swal.fire("กรุณาระบุชื่อ", "ชื่อผู้ใช้งานจะต้องไม่เว้นว่าง", "warning");
       return;
     }
 
-    startTransition(async () => {
-      try {
+    setIsSaving(true);
+    try {
         let finalAvatarUrl = avatarUrl;
 
         // ถ้ามีไฟล์ใหม่ที่รออัปโหลด
@@ -128,6 +224,30 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
           }
         }
 
+        // อัปโหลดโลโก้ร้านถ้ามีไฟล์ใหม่
+        let finalLogoUrl = businessLogoUrl;
+        if (pendingLogoFile) {
+          const logoForm = new FormData();
+          logoForm.append("file", pendingLogoFile);
+          logoForm.append("kind", "logo");
+          const logoRes = await uploadBusinessAsset(logoForm);
+          if (logoRes.success) finalLogoUrl = logoRes.publicUrl;
+        }
+
+        // อัปโหลดลายเซ็นถ้ามีการวาดใหม่ (data:image/png;base64,...)
+        let finalSignatureUrl = signatureUrl || undefined;
+        if (signatureDataUrl && signatureDataUrl.startsWith("data:image/")) {
+          const blob = await (await fetch(signatureDataUrl)).blob();
+          const sigFile = new File([blob], "signature.png", { type: "image/png" });
+          const sigForm = new FormData();
+          sigForm.append("file", sigFile);
+          sigForm.append("kind", "signature");
+          const sigRes = await uploadBusinessAsset(sigForm);
+          if (sigRes.success) finalSignatureUrl = sigRes.publicUrl;
+        } else if (signatureDataUrl === null && !signatureUrl) {
+          finalSignatureUrl = "";
+        }
+
         await updateProfile({
           display_name: displayName.trim(),
           avatar_type: avatarType,
@@ -137,8 +257,37 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
           facebook_url: facebookUrl,
           youtube_url: youtubeUrl,
           tiktok_url: tiktokUrl,
+          entity_type: entityType,
+          business_name: businessName,
+          branch_name: entityType === "company" ? branchName : "",
+          tax_id: taxId,
+          is_vat_registered: entityType === "company" ? isVatRegistered : false,
+          business_phone: businessPhone,
+          business_email: businessEmail,
+          business_address: businessAddress,
+          business_logo_url: finalLogoUrl,
+          signature_url: finalSignatureUrl,
+          signer_name: signerName,
+          signer_position: signerPosition,
+          bank_info: {
+            bank_name: bankName,
+            account_name: accountName,
+            account_number: accountNumber,
+            promptpay,
+          },
+          default_vat_rate: Number(defaultVatRate) || 0,
+          default_wht_rate: Number(defaultWhtRate) || 0,
+          qt_prefix: qtPrefix,
+          bl_prefix: blPrefix,
+          rc_prefix: rcPrefix,
         });
 
+        setPendingLogoFile(null);
+        setBusinessLogoUrl(finalLogoUrl);
+        if (finalSignatureUrl !== undefined) {
+          setSignatureUrl(finalSignatureUrl || null);
+        }
+        setSignatureDataUrl(null);
         setUploadPendingFile(null);
         setAvatarUrl(finalAvatarUrl);
         setOptimizedInfo(null);
@@ -158,13 +307,27 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
           err?.message || "ไม่สามารถบันทึกข้อมูลได้",
           "error"
         );
+      } finally {
+        setIsSaving(false);
       }
-    });
   };
 
+  const isBusy = isSaving || isPending || isOptimizing || isOptimizingLogo;
+
   return (
-    <div className="container mx-auto px-4 sm:px-8 py-8 sm:py-9 max-w-5xl flex flex-col gap-8 border-2 rounded-3xl relative">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-8">
+    <div
+      className={cn(
+        "container mx-auto px-4 sm:px-8 py-8 sm:py-9 max-w-5xl flex flex-col gap-8 border-2 rounded-3xl relative",
+        isBusy && "cursor-not-allowed"
+      )}
+    >
+      <form
+        onSubmit={handleSubmit}
+        className={cn(
+          "flex flex-col gap-8 transition-opacity",
+          isBusy && "pointer-events-none opacity-70 select-none"
+        )}
+      >
         {/* Page Header with Single Save Button */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-6 border-b">
           <div>
@@ -180,13 +343,13 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
           {/* ปุ่มบันทึกอันเดียวของหน้า อิงสีและสไตล์ rounded จากหน้า note */}
           <Button
             type="submit"
-            disabled={isPending || isOptimizing}
+            disabled={isBusy}
             className="text-white gap-2 font-medium shrink-0"
           >
-            {isPending ? (
+            {isBusy ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                กำลังบันทึก...
+                {isOptimizing || isOptimizingLogo ? "กำลังประมวลผลรูป..." : "กำลังบันทึก..."}
               </>
             ) : (
               <>
@@ -508,6 +671,283 @@ export function ProfileFormClient({ initialProfile }: ProfileFormClientProps) {
                       value={tiktokUrl}
                       onChange={(e) => setTiktokUrl(e.target.value)}
                       placeholder="https://tiktok.com/@username"
+                    />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* 4. Business & Document Settings */}
+            <Card>
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-2">
+                  <FileText className="w-5 h-5 text-foreground" />
+                  <div>
+                    <CardTitle className="text-base font-bold">
+                      ข้อมูลสำหรับออกเอกสารธุรกิจ (ใบเสนอราคา / ใบวางบิล / ใบเสร็จ)
+                    </CardTitle>
+                    <CardDescription className="text-xs mt-0.5">
+                      ข้อมูลส่วนนี้จะถูกนำไปแสดงที่ส่วนหัว (Header) และท้ายกระดาษ (Footer) ของเอกสาร
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-6">
+                {/* เลือกประเภทผู้ประกอบการ */}
+                <div className="space-y-2">
+                  <Label className="text-xs font-semibold">ประเภทผู้ประกอบการ</Label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setEntityType("individual")}
+                      className={cn(
+                        "flex items-center gap-2.5 p-3 rounded-xl border-2 text-left transition-all",
+                        entityType === "individual"
+                          ? "border-blue-600 bg-blue-50/70 text-blue-900"
+                          : "border-slate-200 hover:border-slate-300"
+                      )}
+                    >
+                      <UserCheck className="w-5 h-5 shrink-0 text-blue-600" />
+                      <div>
+                        <p className="text-xs font-bold">บุคคลธรรมดา (ค่าเริ่มต้น)</p>
+                        <p className="text-[11px] text-slate-500">ฟรีแลนซ์ / ร้านค้าทั่วไป</p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEntityType("company")}
+                      className={cn(
+                        "flex items-center gap-2.5 p-3 rounded-xl border-2 text-left transition-all",
+                        entityType === "company"
+                          ? "border-blue-600 bg-blue-50/70 text-blue-900"
+                          : "border-slate-200 hover:border-slate-300"
+                      )}
+                    >
+                      <Building2 className="w-5 h-5 shrink-0 text-indigo-600" />
+                      <div>
+                        <p className="text-xs font-bold">บริษัท / นิติบุคคล</p>
+                        <p className="text-[11px] text-slate-500">ระบุสาขา, Tax ID 13 หลัก, VAT</p>
+                      </div>
+                    </button>
+                  </div>
+                </div>
+
+                {/* โลโก้ร้าน & ชื่อร้าน/บริษัท */}
+                <div className="flex flex-col sm:flex-row gap-4 items-start">
+                  <div className="flex flex-col items-center gap-2">
+                    <div
+                      onClick={() => logoInputRef.current?.click()}
+                      className="w-24 h-24 rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 flex items-center justify-center overflow-hidden cursor-pointer hover:border-blue-500 transition-colors"
+                    >
+                      {businessLogoUrl ? (
+                        <img
+                          src={businessLogoUrl}
+                          alt="Business Logo"
+                          className="w-full h-full object-contain p-1"
+                        />
+                      ) : (
+                        <div className="flex flex-col items-center text-slate-400 text-[11px] text-center px-2">
+                          <ImagePlus className="w-5 h-5 mb-1" />
+                          <span>โลโก้ร้าน</span>
+                        </div>
+                      )}
+                    </div>
+                    <input
+                      ref={logoInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleLogoFileChange}
+                      className="hidden"
+                    />
+                    {businessLogoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBusinessLogoUrl("");
+                          setPendingLogoFile(null);
+                        }}
+                        className="text-[11px] text-rose-600 hover:underline"
+                      >
+                        ลบโลโก้
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label className="text-xs">
+                        {entityType === "company"
+                          ? "ชื่อบริษัท / นิติบุคคล *"
+                          : "ชื่อร้านค้า / ชื่อ-นามสกุล ผู้ออกเอกสาร"}
+                      </Label>
+                      <Input
+                        value={businessName}
+                        onChange={(e) => setBusinessName(e.target.value)}
+                        placeholder={
+                          entityType === "company"
+                            ? "เช่น บริษัท เอ็นเจ โซลูชั่น จำกัด"
+                            : "เช่น สตูดิโอออกแบบ / นายสมชาย ใจดี"
+                        }
+                      />
+                    </div>
+
+                    {entityType === "company" && (
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">สาขา</Label>
+                        <Input
+                          value={branchName}
+                          onChange={(e) => setBranchName(e.target.value)}
+                          placeholder="สำนักงานใหญ่ หรือ สาขาที่ 00001"
+                        />
+                      </div>
+                    )}
+
+                    <div className={cn("space-y-1.5", entityType === "individual" && "sm:col-span-2")}>
+                      <Label className="text-xs">
+                        {entityType === "company"
+                          ? "เลขประจำตัวผู้เสียภาษี (13 หลัก)"
+                          : "เลขประจำตัวผู้เสียภาษี / บัตรประชาชน (ถ้ามี)"}
+                      </Label>
+                      <Input
+                        value={taxId}
+                        onChange={(e) => setTaxId(e.target.value)}
+                        placeholder="01055XXXXXXXX"
+                      />
+                    </div>
+
+                    {entityType === "company" && (
+                      <div className="sm:col-span-2 flex items-center gap-2 pt-1">
+                        <input
+                          id="isVatRegistered"
+                          type="checkbox"
+                          checked={isVatRegistered}
+                          onChange={(e) => setIsVatRegistered(e.target.checked)}
+                          className="h-4 w-4 rounded border-slate-300"
+                        />
+                        <Label htmlFor="isVatRegistered" className="text-xs cursor-pointer">
+                          จดทะเบียนภาษีมูลค่าเพิ่ม (VAT 7%)
+                        </Label>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* ข้อมูลติดต่อ & ที่อยู่ */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">เบอร์โทรศัพท์ติดต่อ</Label>
+                    <Input
+                      value={businessPhone}
+                      onChange={(e) => setBusinessPhone(e.target.value)}
+                      placeholder="08X-XXX-XXXX"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">อีเมล</Label>
+                    <Input
+                      type="email"
+                      value={businessEmail}
+                      onChange={(e) => setBusinessEmail(e.target.value)}
+                      placeholder="contact@yourbusiness.com"
+                    />
+                  </div>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label className="text-xs">ที่อยู่ออกเอกสาร</Label>
+                    <textarea
+                      rows={2}
+                      value={businessAddress}
+                      onChange={(e) => setBusinessAddress(e.target.value)}
+                      placeholder="เลขที่ อาคาร ถนน แขวง/ตำบล เขต/อำเภอ จังหวัด รหัสไปรษณีย์"
+                      className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    />
+                  </div>
+                </div>
+
+                {/* ข้อมูลบัญชีธนาคาร */}
+                <div className="space-y-3 pt-2 border-t">
+                  <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
+                    <Landmark className="w-4 h-4" />
+                    <span>ข้อมูลรับชำระเงิน (แสดงท้ายใบเสนอราคา / ใบวางบิล)</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input
+                      value={bankName}
+                      onChange={(e) => setBankName(e.target.value)}
+                      placeholder="ธนาคาร (เช่น กสิกรไทย)"
+                    />
+                    <Input
+                      value={accountName}
+                      onChange={(e) => setAccountName(e.target.value)}
+                      placeholder="ชื่อบัญชี"
+                    />
+                    <Input
+                      value={accountNumber}
+                      onChange={(e) => setAccountNumber(e.target.value)}
+                      placeholder="เลขที่บัญชี"
+                    />
+                    <Input
+                      value={promptpay}
+                      onChange={(e) => setPromptpay(e.target.value)}
+                      placeholder="พร้อมเพย์ (ถ้ามี)"
+                    />
+                  </div>
+                </div>
+
+                {/* ตั้งค่า Prefix & ภาษีเริ่มต้น */}
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 pt-2 border-t">
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">คำนำหน้าใบเสนอราคา</Label>
+                    <Input value={qtPrefix} onChange={(e) => setQtPrefix(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">คำนำหน้าใบวางบิล</Label>
+                    <Input value={blPrefix} onChange={(e) => setBlPrefix(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">คำนำหน้าใบเสร็จ</Label>
+                    <Input value={rcPrefix} onChange={(e) => setRcPrefix(e.target.value)} />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">VAT เริ่มต้น (%)</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={defaultVatRate}
+                      onChange={(e) => setDefaultVatRate(e.target.value)}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-[11px]">หัก ณ ที่จ่าย (%)</Label>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      value={defaultWhtRate}
+                      onChange={(e) => setDefaultWhtRate(e.target.value)}
+                    />
+                  </div>
+                </div>
+
+                {/* ลายเซ็นประจำร้าน */}
+                <div className="space-y-3 pt-2 border-t">
+                  <Label className="text-xs font-semibold">ลายเซ็นผู้มีอำนาจลงนาม (วาดด้วยเมาส์/นิ้ว)</Label>
+                  <SignaturePad
+                    value={signatureUrl}
+                    onChange={(dataUrl) => {
+                      setSignatureDataUrl(dataUrl);
+                      if (dataUrl === null) setSignatureUrl(null);
+                    }}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <Input
+                      value={signerName}
+                      onChange={(e) => setSignerName(e.target.value)}
+                      placeholder="ชื่อผู้ลงนาม (เช่น นายสมชาย ใจดี)"
+                    />
+                    <Input
+                      value={signerPosition}
+                      onChange={(e) => setSignerPosition(e.target.value)}
+                      placeholder="ตำแหน่ง (เช่น กรรมการผู้จัดการ / ฟรีแลนซ์)"
                     />
                   </div>
                 </div>

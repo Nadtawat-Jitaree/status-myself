@@ -8,6 +8,8 @@ export interface ProfileRecord {
   username: string;
   fname?: string | null;
   lname?: string | null;
+  tel?: string | null;
+  address?: string | null;
   display_name?: string | null;
   avatar_type?: string | null;
   avatar_icon?: string | null;
@@ -17,6 +19,31 @@ export interface ProfileRecord {
   youtube_url?: string | null;
   tiktok_url?: string | null;
   created_at?: string | null;
+  // Business / Document Settings
+  entity_type?: "individual" | "company" | null;
+  business_name?: string | null;
+  branch_name?: string | null;
+  tax_id?: string | null;
+  is_vat_registered?: boolean | null;
+  business_phone?: string | null;
+  business_email?: string | null;
+  business_address?: string | null;
+  business_logo_url?: string | null;
+  signature_url?: string | null;
+  signer_name?: string | null;
+  signer_position?: string | null;
+  bank_info?: {
+    bank_name?: string;
+    account_name?: string;
+    account_number?: string;
+    promptpay?: string;
+  } | null;
+  default_vat_rate?: number | null;
+  default_wht_rate?: number | null;
+  default_notes?: string | null;
+  qt_prefix?: string | null;
+  bl_prefix?: string | null;
+  rc_prefix?: string | null;
 }
 
 /**
@@ -130,6 +157,7 @@ async function cleanupOldAvatars(
     if (files && files.length > 0) {
       const keepFileName = keepExtracted ? keepExtracted.split("/").pop() : null;
       for (const file of files) {
+        if (!file.id || file.name === "business") continue;
         if (file.name && file.name !== keepFileName) {
           toDeleteSet.add(`${userId}/${file.name}`);
         }
@@ -162,6 +190,31 @@ export async function updateProfile(formData: {
   facebook_url?: string;
   youtube_url?: string;
   tiktok_url?: string;
+  // Business fields
+  entity_type?: "individual" | "company";
+  business_name?: string;
+  branch_name?: string;
+  tax_id?: string;
+  is_vat_registered?: boolean;
+  business_phone?: string;
+  business_email?: string;
+  business_address?: string;
+  business_logo_url?: string;
+  signature_url?: string;
+  signer_name?: string;
+  signer_position?: string;
+  bank_info?: {
+    bank_name?: string;
+    account_name?: string;
+    account_number?: string;
+    promptpay?: string;
+  };
+  default_vat_rate?: number;
+  default_wht_rate?: number;
+  default_notes?: string;
+  qt_prefix?: string;
+  bl_prefix?: string;
+  rc_prefix?: string;
 }) {
   const supabase = await createClient();
   const {
@@ -188,6 +241,28 @@ export async function updateProfile(formData: {
     tiktok_url: formData.tiktok_url?.trim() || null,
     updated_at: new Date().toISOString(),
   };
+
+  if (formData.entity_type !== undefined) {
+    updatePayload.entity_type = formData.entity_type;
+    updatePayload.business_name = formData.business_name?.trim() || null;
+    updatePayload.branch_name = formData.branch_name?.trim() || null;
+    updatePayload.tax_id = formData.tax_id?.trim() || null;
+    updatePayload.is_vat_registered = Boolean(formData.is_vat_registered);
+    updatePayload.business_phone = formData.business_phone?.trim() || null;
+    updatePayload.business_email = formData.business_email?.trim() || null;
+    updatePayload.business_address = formData.business_address?.trim() || null;
+    updatePayload.business_logo_url = formData.business_logo_url || null;
+    updatePayload.signature_url = formData.signature_url || null;
+    updatePayload.signer_name = formData.signer_name?.trim() || null;
+    updatePayload.signer_position = formData.signer_position?.trim() || null;
+    updatePayload.bank_info = formData.bank_info || {};
+    updatePayload.default_vat_rate = Number(formData.default_vat_rate ?? 7);
+    updatePayload.default_wht_rate = Number(formData.default_wht_rate ?? 0);
+    updatePayload.default_notes = formData.default_notes?.trim() || null;
+    updatePayload.qt_prefix = formData.qt_prefix?.trim() || "QT";
+    updatePayload.bl_prefix = formData.bl_prefix?.trim() || "BL";
+    updatePayload.rc_prefix = formData.rc_prefix?.trim() || "RC";
+  }
 
   const { data, error } = await supabase
     .from("profiles")
@@ -259,4 +334,44 @@ export async function uploadAvatarFile(formData: FormData) {
     filePath: fileName,
     publicUrl,
   };
+}
+
+/**
+ * อัปโหลดโลโก้ร้านหรือรูปลายเซ็นไปยัง Supabase Storage (avatars/{user_id}/business/...)
+ */
+export async function uploadBusinessAsset(formData: FormData) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) throw new Error("กรุณาเข้าสู่ระบบก่อนทำรายการ");
+
+  const file = formData.get("file") as File;
+  const kind = (formData.get("kind") as string) || "logo";
+  if (!file) throw new Error("ไม่พบไฟล์รูปภาพ");
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("ไฟล์รูปภาพมีขนาดใหญ่เกิน 5MB");
+  }
+
+  const ext = file.name.split(".").pop() || "png";
+  const fileName = `${user.id}/business/${kind}-${Date.now()}.${ext}`;
+  const fileBuffer = await file.arrayBuffer();
+
+  const { error } = await supabase.storage
+    .from("avatars")
+    .upload(fileName, fileBuffer, {
+      contentType: file.type || "image/png",
+      upsert: true,
+    });
+
+  if (error) {
+    throw new Error("อัปโหลดรูปภาพไม่สำเร็จ: " + error.message);
+  }
+
+  const {
+    data: { publicUrl },
+  } = supabase.storage.from("avatars").getPublicUrl(fileName);
+
+  return { success: true, publicUrl };
 }

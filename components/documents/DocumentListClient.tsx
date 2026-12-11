@@ -1,0 +1,259 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  Plus,
+  FileText,
+  Receipt,
+  FileSpreadsheet,
+  Trash2,
+  ExternalLink,
+  Settings,
+  Search,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import Swal from "@/lib/swal";
+import { formatCurrencyTHB } from "@/lib/documents/calculator";
+import {
+  DOC_TYPE_META,
+  type DocumentRecord,
+  type DocumentType,
+} from "@/lib/documents/types";
+import { deleteDocumentAction } from "@/app/actions/documents";
+
+interface DocumentListClientProps {
+  initialDocs: DocumentRecord[];
+}
+
+export function DocumentListClient({ initialDocs }: DocumentListClientProps) {
+  const [docs, setDocs] = useState<DocumentRecord[]>(initialDocs);
+  const [activeTab, setActiveTab] = useState<"all" | DocumentType>("all");
+  const [search, setSearch] = useState("");
+  const [, startTransition] = useTransition();
+  const router = useRouter();
+
+  const filtered = docs.filter((d) => {
+    if (activeTab !== "all" && d.doc_type !== activeTab) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      const custName = d.customer_snapshot?.name?.toLowerCase() || "";
+      return (
+        d.doc_number.toLowerCase().includes(q) || custName.includes(q)
+      );
+    }
+    return true;
+  });
+
+  const handleDelete = async (id: string, docNumber: string) => {
+    const res = await Swal.fire({
+      title: `ลบเอกสาร ${docNumber}?`,
+      text: "ไม่สามารถกู้คืนได้หลังลบ",
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "ลบ",
+      cancelButtonText: "ยกเลิก",
+      confirmButtonColor: "#e11d48",
+    });
+    if (!res.isConfirmed) return;
+
+    startTransition(async () => {
+      try {
+        await deleteDocumentAction(id);
+        setDocs((prev) => prev.filter((d) => d.id !== id));
+        router.refresh();
+      } catch (err: any) {
+        Swal.fire("ลบไม่สำเร็จ", err.message, "error");
+      }
+    });
+  };
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-6 pb-12">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">
+            เอกสารธุรกิจ (ใบเสนอราคา / ใบวางบิล / ใบเสร็จ)
+          </h1>
+          <p className="text-xs text-slate-500 mt-1">
+            สร้างเอกสารจาก Project, วาดลายเซ็น, และ Export เป็น PDF หรือ PNG
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link href="/system/profile">
+            <Button variant="outline" size="sm" className="gap-1.5">
+              <Settings className="w-4 h-4" />
+              ตั้งค่าหัวเอกสาร / ร้านค้า
+            </Button>
+          </Link>
+          <Link href="/system/documents/new?type=quotation">
+            <Button size="sm" className="gap-1.5 bg-slate-900 text-white">
+              <Plus className="w-4 h-4" />
+              สร้างเอกสารใหม่
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {/* Quick Create Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <Link
+          href="/system/documents/new?type=quotation"
+          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-blue-400 hover:shadow-sm transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <FileText className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-slate-900">ออกใบเสนอราคา</p>
+            <p className="text-[11px] text-slate-500">Quotation</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/system/documents/new?type=billing_note"
+          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-amber-400 hover:shadow-sm transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <FileSpreadsheet className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-slate-900">ออกใบวางบิล</p>
+            <p className="text-[11px] text-slate-500">Billing Note / Invoice</p>
+          </div>
+        </Link>
+
+        <Link
+          href="/system/documents/new?type=receipt"
+          className="flex items-center gap-3 p-4 rounded-2xl border border-slate-200 bg-white hover:border-emerald-400 hover:shadow-sm transition-all"
+        >
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <Receipt className="w-5 h-5" />
+          </div>
+          <div>
+            <p className="text-sm font-bold text-slate-900">ออกใบเสร็จรับเงิน</p>
+            <p className="text-[11px] text-slate-500">Receipt</p>
+          </div>
+        </Link>
+      </div>
+
+      {/* Filter & Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            { key: "all", label: "ทั้งหมด" },
+            { key: "quotation", label: "ใบเสนอราคา" },
+            { key: "billing_note", label: "ใบวางบิล" },
+            { key: "receipt", label: "ใบเสร็จรับเงิน" },
+          ].map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => setActiveTab(tab.key as any)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                activeTab === tab.key
+                  ? "bg-slate-900 text-white"
+                  : "bg-white border border-slate-200 text-slate-600 hover:bg-slate-50"
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="ค้นหาเลขที่เอกสาร หรือชื่อลูกค้า"
+            className="pl-9 h-9 text-xs"
+          />
+        </div>
+      </div>
+
+      {/* Document Table */}
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        {filtered.length === 0 ? (
+          <div className="p-12 text-center text-sm text-slate-400">
+            ยังไม่มีเอกสารในหมวดนี้
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left">
+              <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th className="py-3 px-4 font-semibold">เลขที่เอกสาร</th>
+                  <th className="py-3 px-4 font-semibold">ประเภท</th>
+                  <th className="py-3 px-4 font-semibold">ลูกค้า</th>
+                  <th className="py-3 px-4 font-semibold">วันที่ออก</th>
+                  <th className="py-3 px-4 font-semibold">สถานะ</th>
+                  <th className="py-3 px-4 font-semibold text-right">ยอดสุทธิ</th>
+                  <th className="py-3 px-4 font-semibold text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filtered.map((doc) => {
+                  const meta = DOC_TYPE_META[doc.doc_type];
+                  const statusMeta = meta.statuses.find((s) => s.value === doc.status);
+                  return (
+                    <tr key={doc.id} className="hover:bg-slate-50/70">
+                      <td className="py-3 px-4 font-bold text-slate-900">
+                        <Link
+                          href={`/system/documents/${doc.id}`}
+                          className="hover:underline"
+                        >
+                          {doc.doc_number}
+                        </Link>
+                      </td>
+                      <td className="py-3 px-4 text-slate-600">{meta.labelTh}</td>
+                      <td className="py-3 px-4 text-slate-800 font-medium">
+                        {doc.customer_snapshot?.name || "-"}
+                      </td>
+                      <td className="py-3 px-4 text-slate-500">{doc.issue_date}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-semibold ${
+                            statusMeta?.color || "bg-slate-100 text-slate-700"
+                          }`}
+                        >
+                          {statusMeta?.label || doc.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right font-bold text-slate-900 tabular-nums">
+                        {formatCurrencyTHB(doc.net_payable)} ฿
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className="inline-flex items-center gap-1.5">
+                          <Link href={`/system/documents/${doc.id}`}>
+                            <Button variant="outline" size="sm" className="h-7 px-2 text-xs gap-1">
+                              <ExternalLink className="w-3.5 h-3.5" />
+                              เปิด
+                            </Button>
+                          </Link>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handleDelete(doc.id, doc.doc_number)}
+                            className="h-7 px-2 text-xs text-rose-600 hover:bg-rose-50"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

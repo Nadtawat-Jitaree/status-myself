@@ -37,6 +37,14 @@ export const QUOTA_RESOURCE_CONFIG = {
     label: "ภารกิจรายวัน (ทำภารกิจสำเร็จ)",
     limit: DAILY_QUOTA_LIMIT,
   },
+  documents: {
+    label: "เอกสารธุรกิจ (ใบเสนอราคา/วางบิล/ใบเสร็จ)",
+    limit: DAILY_QUOTA_LIMIT,
+  },
+  document_customers: {
+    label: "รายชื่อลูกค้า (สำหรับออกเอกสาร)",
+    limit: DAILY_QUOTA_LIMIT,
+  },
 } as const;
 
 export type QuotaResourceType = keyof typeof QUOTA_RESOURCE_CONFIG;
