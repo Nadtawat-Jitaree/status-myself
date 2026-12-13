@@ -1877,21 +1877,14 @@ export default function NotesPage({ noteType, initialData }: Props) {
           <div
             role="status"
             aria-live="polite"
-            className="mt-2 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 animate-pulse shadow-xs"
+            className="mt-2 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 animate-pulse shadow-xs"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-              <Loader2 className="h-4 w-4 animate-spin" />
-            </div>
-            <div className="flex-1 space-y-1">
-              <p className="text-sm font-semibold text-primary">
-                {deletingNoteId !== null
-                  ? "กำลังลบโน้ตและดึงข้อมูลล่าสุด..."
-                  : "กำลังบันทึกและดึงข้อมูลโน้ตล่าสุด..."}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                กรุณารอสักครู่ ระหว่างนี้จะไม่สามารถแก้ไข เปลี่ยนสถานะ หรือลบโน้ตอื่นได้
-              </p>
-            </div>
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+            <p className="text-sm font-medium text-primary">
+              {deletingNoteId !== null
+                ? "กำลังลบโน้ต กรุณารอสักครู่..."
+                : "กำลังอัปเดตโน้ต กรุณารอสักครู่..."}
+            </p>
           </div>
         )}
 

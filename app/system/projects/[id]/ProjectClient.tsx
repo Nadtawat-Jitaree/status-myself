@@ -1501,7 +1501,7 @@ export default function ProjectClient({
                   {isSyncingNewTask ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>กำลังเพิ่มและอัปเดต...</span>
+                      <span>กำลังเพิ่ม...</span>
                     </>
                   ) : (
                     <>
@@ -1552,21 +1552,14 @@ export default function ProjectClient({
           <div
             role="status"
             aria-live="polite"
-            className="mb-3 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 animate-pulse shadow-xs"
+            className="mb-3 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 px-4 py-3 animate-pulse shadow-xs"
           >
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-              <Loader2 className="h-4 w-4 animate-spin" />
-            </div>
-            <div className="flex-1 space-y-1">
-              <p className="text-sm font-semibold text-primary">
-                {isDeletingTask
-                  ? "กำลังลบงานและดึงข้อมูลล่าสุด..."
-                  : "กำลังบันทึกและดึงข้อมูลงานล่าสุด..."}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                กรุณารอสักครู่ ระหว่างนี้จะไม่สามารถแก้ไข เปลี่ยนสถานะ หรือลบงานอื่นได้
-              </p>
-            </div>
+            <Loader2 className="h-4 w-4 shrink-0 animate-spin text-primary" />
+            <p className="text-sm font-medium text-primary">
+              {isDeletingTask
+                ? "กำลังลบงาน กรุณารอสักครู่..."
+                : "กำลังเพิ่มงาน กรุณารอสักครู่..."}
+            </p>
           </div>
         )}
 
