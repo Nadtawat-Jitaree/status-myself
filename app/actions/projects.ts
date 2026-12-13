@@ -370,6 +370,8 @@ export async function createTask(
   revalidatePath(`/system/projects/${projectId}`)
   revalidatePath('/system/qualities')
   revalidatePath('/system/dashboard')
+
+  return { id: newTaskId }
 }
 
 export async function updateTaskStatus(taskId: string, newStatus: string, projectId: string) {

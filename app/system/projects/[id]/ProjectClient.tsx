@@ -79,6 +79,12 @@ export default function ProjectClient({
   const [tasks, setTasks] = useState<any[]>(project.tasks || []);
   const [isMounted, setIsMounted] = useState(false);
   const [isAddingTask, setIsAddingTask] = useState(false);
+  const [pendingCreatedTaskId, setPendingCreatedTaskId] = useState<string | null>(
+    null,
+  );
+  const [pendingDeletedTaskId, setPendingDeletedTaskId] = useState<string | null>(
+    null,
+  );
   const [isTaskFormExpanded, setIsTaskFormExpanded] = useState(true);
   const [showAdvancedOptions, setShowAdvancedOptions] = useState(false);
   const [newTaskStatus, setNewTaskStatus] = useState<"todo" | "in_progress" | "done">("todo");
@@ -129,8 +135,12 @@ export default function ProjectClient({
   );
   const [deletingTaskId, setDeletingTaskId] = useState<string | null>(null);
   const [isUpdatingProject, setIsUpdatingProject] = useState(false);
+  const isDeletingTask = deletingTaskId !== null || pendingDeletedTaskId !== null;
+  const isSyncingNewTask =
+    isAddingTask || pendingCreatedTaskId !== null || isDeletingTask;
 
   const openTaskDetail = (task: any) => {
+    if (isSyncingNewTask) return;
     setSelectedTask(task);
     setIsTaskDetailModalExpanded(false);
     setModalStatus(task.status || "todo");
@@ -155,7 +165,34 @@ export default function ProjectClient({
       project.target_count ? String(project.target_count) : "",
     );
     setTargetFormLabel(project.target_label || "คลิป");
-  }, [project.tasks, project.target_count, project.target_label]);
+    if (
+      pendingCreatedTaskId &&
+      (project.tasks || []).some((t: any) => t.id === pendingCreatedTaskId)
+    ) {
+      setPendingCreatedTaskId(null);
+    }
+    if (
+      pendingDeletedTaskId &&
+      !(project.tasks || []).some((t: any) => t.id === pendingDeletedTaskId)
+    ) {
+      setPendingDeletedTaskId(null);
+    }
+  }, [
+    project.tasks,
+    project.target_count,
+    project.target_label,
+    pendingCreatedTaskId,
+    pendingDeletedTaskId,
+  ]);
+
+  useEffect(() => {
+    if (!pendingCreatedTaskId && !pendingDeletedTaskId) return;
+    const timer = setTimeout(() => {
+      setPendingCreatedTaskId(null);
+      setPendingDeletedTaskId(null);
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [pendingCreatedTaskId, pendingDeletedTaskId]);
 
   const totalTasks = tasks.length;
   const doneTasks = tasks.filter((t: any) => t.status === "done").length;
@@ -221,7 +258,7 @@ export default function ProjectClient({
 
   const handleCreateTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (isAddingTask) return;
+    if (isSyncingNewTask) return;
 
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -230,7 +267,13 @@ export default function ProjectClient({
 
     setIsAddingTask(true);
     try {
-      await createTask(project.id, formData, newTaskQualities);
+      const created = await createTask(project.id, formData, newTaskQualities);
+      const alreadySynced =
+        !created?.id ||
+        (project.tasks || []).some((t: any) => t.id === created.id);
+      if (created?.id && !alreadySynced) {
+        setPendingCreatedTaskId(created.id);
+      }
       form.reset();
       setNewTaskStatus("todo");
       setNewTaskQualities([]);
@@ -301,6 +344,7 @@ export default function ProjectClient({
   };
 
   const handleDeleteTask = async (taskId: string) => {
+    if (isSyncingNewTask) return;
     const result = await Swal.fire({
       title: "ลบงานนี้?",
       text: "งานนี้จะถูกลบออกจากโปรเจกต์",
@@ -315,8 +359,10 @@ export default function ProjectClient({
     if (result.isConfirmed) {
       setDeletingTaskId(taskId);
       try {
-        setTasks((prev) => prev.filter((t) => t.id !== taskId));
         await deleteTask(taskId, project.id);
+        if ((project.tasks || []).some((t: any) => t.id === taskId)) {
+          setPendingDeletedTaskId(taskId);
+        }
         Swal.fire({
           toast: true,
           position: "top-end",
@@ -339,7 +385,7 @@ export default function ProjectClient({
   };
 
   const handleStatusChange = async (taskId: string, newStatus: string) => {
-    if (updatingStatusTaskId) return;
+    if (updatingStatusTaskId || isSyncingNewTask) return;
     const currentTask = tasks.find((t) => t.id === taskId);
     if (!currentTask || currentTask.status === newStatus) return;
 
@@ -540,7 +586,7 @@ export default function ProjectClient({
     taskId: string,
   ) => {
     e.preventDefault();
-    if (savingTitleTaskId) return;
+    if (savingTitleTaskId || isSyncingNewTask) return;
 
     const form = e.currentTarget;
     const formData = new FormData(form);
@@ -575,6 +621,7 @@ export default function ProjectClient({
   };
 
   const handleDragEnd = async (result: DropResult) => {
+    if (isSyncingNewTask) return;
     if (!result.destination) return;
     const sourceIndex = result.source.index;
     const destIndex = result.destination.index;
@@ -1128,11 +1175,12 @@ export default function ProjectClient({
                     </strong>
                     <button
                       type="button"
+                      disabled={isSyncingNewTask}
                       onClick={() => {
                         setSortBy("custom");
                         setFilterStatus("all");
                       }}
-                      className="ml-2 text-primary underline hover:text-primary/80"
+                      className="ml-2 text-primary underline hover:text-primary/80 disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       (สลับไปโหมดลากจัดลำดับ)
                     </button>
@@ -1148,8 +1196,9 @@ export default function ProjectClient({
             <div className="flex items-center gap-1 p-1 bg-muted/60 rounded-xl border text-xs font-medium overflow-x-auto">
               <button
                 type="button"
+                disabled={isSyncingNewTask}
                 onClick={() => setFilterStatus("all")}
-                className={`px-3 py-1.5 rounded-md shrink-0 ${
+                className={`px-3 py-1.5 rounded-md shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
                   filterStatus === "all"
                     ? "bg-background text-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -1159,8 +1208,9 @@ export default function ProjectClient({
               </button>
               <button
                 type="button"
+                disabled={isSyncingNewTask}
                 onClick={() => setFilterStatus("todo")}
-                className={`px-3 py-1.5 rounded-md shrink-0 ${
+                className={`px-3 py-1.5 rounded-md shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
                   filterStatus === "todo"
                     ? "bg-background text-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -1170,8 +1220,9 @@ export default function ProjectClient({
               </button>
               <button
                 type="button"
+                disabled={isSyncingNewTask}
                 onClick={() => setFilterStatus("in_progress")}
-                className={`px-3 py-1.5 rounded-md shrink-0 ${
+                className={`px-3 py-1.5 rounded-md shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
                   filterStatus === "in_progress"
                     ? "bg-background text-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -1182,8 +1233,9 @@ export default function ProjectClient({
               </button>
               <button
                 type="button"
+                disabled={isSyncingNewTask}
                 onClick={() => setFilterStatus("done")}
-                className={`px-3 py-1.5 rounded-md shrink-0 ${
+                className={`px-3 py-1.5 rounded-md shrink-0 disabled:opacity-50 disabled:cursor-not-allowed ${
                   filterStatus === "done"
                     ? "bg-background text-foreground shadow-sm font-semibold"
                     : "text-muted-foreground hover:text-foreground"
@@ -1199,7 +1251,8 @@ export default function ProjectClient({
                 <DropdownMenuTrigger asChild>
                   <button
                     type="button"
-                    className="inline-flex items-center gap-2 rounded-md border bg-background px-3.5 py-2 text-xs font-semibold hover:bg-muted shadow-sm"
+                    disabled={isSyncingNewTask}
+                    className="inline-flex items-center gap-2 rounded-md border bg-background px-3.5 py-2 text-xs font-semibold hover:bg-muted shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
                     <span>
@@ -1279,8 +1332,14 @@ export default function ProjectClient({
         <div className="mb-8 rounded-2xl border border-primary/20 bg-card shadow-sm overflow-hidden transition-colors duration-200">
           {/* Form Header with Collapse Toggle */}
           <div
-            onClick={() => setIsTaskFormExpanded(!isTaskFormExpanded)}
-            className="flex items-center justify-between px-4 py-3 bg-gradient-to-r from-primary/[0.04] to-transparent cursor-pointer select-none hover:bg-muted/40 transition-colors"
+            onClick={() => {
+              if (!isSyncingNewTask) setIsTaskFormExpanded(!isTaskFormExpanded);
+            }}
+            className={`flex items-center justify-between px-4 py-3 bg-gradient-to-r from-primary/[0.04] to-transparent select-none transition-colors ${
+              isSyncingNewTask
+                ? "cursor-not-allowed opacity-70"
+                : "cursor-pointer hover:bg-muted/40"
+            }`}
           >
             <div className="flex items-center gap-2.5">
               <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
@@ -1328,7 +1387,7 @@ export default function ProjectClient({
                   type="text"
                   name="title"
                   required
-                  disabled={isAddingTask}
+                  disabled={isSyncingNewTask}
                   placeholder="ชื่องาน / ขั้นตอนใหม่..."
                   className="h-11 w-full rounded-xl border border-input bg-background pl-4 pr-4 text-sm font-medium placeholder:text-muted-foreground/60 outline-none focus:border-primary/50 focus:ring-2 focus:ring-primary/15 disabled:opacity-60 transition-colors"
                 />
@@ -1363,7 +1422,7 @@ export default function ProjectClient({
                     <button
                       key={opt.value}
                       type="button"
-                      disabled={isAddingTask}
+                      disabled={isSyncingNewTask}
                       onClick={() => setNewTaskStatus(opt.value)}
                       className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold cursor-pointer transition-colors select-none disabled:opacity-60 ${
                         newTaskStatus === opt.value
@@ -1387,7 +1446,7 @@ export default function ProjectClient({
                 <select
                   name="priority"
                   defaultValue="medium"
-                  disabled={isAddingTask}
+                  disabled={isSyncingNewTask}
                   className="h-9 rounded-xl border bg-background px-3 text-xs font-medium outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60 text-muted-foreground"
                 >
                   <option value="low">🔵 ทั่วไป</option>
@@ -1399,16 +1458,16 @@ export default function ProjectClient({
                 <input
                   type="date"
                   name="due_date"
-                  disabled={isAddingTask}
+                  disabled={isSyncingNewTask}
                   className="h-9 rounded-xl border bg-background px-3 text-xs text-muted-foreground outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
                 />
 
                 {/* Collapsible Toggle for Details & Qualities */}
                 <button
                   type="button"
-                  disabled={isAddingTask}
+                  disabled={isSyncingNewTask}
                   onClick={() => setShowAdvancedOptions(!showAdvancedOptions)}
-                  className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl border text-xs font-semibold transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
                     showAdvancedOptions || newTaskQualities.length > 0
                       ? "bg-primary/10 border-primary/30 text-primary shadow-xs"
                       : "bg-background border-border text-muted-foreground hover:bg-muted/60 hover:text-foreground"
@@ -1436,13 +1495,13 @@ export default function ProjectClient({
                 {/* Submit */}
                 <Button
                   type="submit"
-                  disabled={isAddingTask}
+                  disabled={isSyncingNewTask}
                   className="text-white ml-auto"
                 >
-                  {isAddingTask ? (
+                  {isSyncingNewTask ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>กำลังเพิ่ม...</span>
+                      <span>กำลังเพิ่มและอัปเดต...</span>
                     </>
                   ) : (
                     <>
@@ -1464,7 +1523,7 @@ export default function ProjectClient({
                     </label>
                     <textarea
                       name="description"
-                      disabled={isAddingTask}
+                      disabled={isSyncingNewTask}
                       rows={2}
                       placeholder="เขียนรายละเอียด ขั้นตอนย่อย ลิงก์อ้างอิง หรือบันทึกสำคัญ..."
                       className="w-full rounded-xl border bg-background/70 p-3 text-xs text-foreground placeholder:text-muted-foreground/50 outline-none focus:border-primary/40 focus:ring-2 focus:ring-primary/15 focus:bg-background disabled:opacity-60 resize-none transition-colors"
@@ -1479,7 +1538,7 @@ export default function ProjectClient({
                       onChange={setNewTaskQualities}
                       label="คุณสมบัติที่จะได้รับจากงานนี้"
                       sublabel="ติ๊กเพื่อรับแต้มเมื่อทำสถานะสำเร็จ"
-                      isLoading={isAddingTask}
+                      isLoading={isSyncingNewTask}
                     />
                   )}
                 </div>
@@ -1488,7 +1547,38 @@ export default function ProjectClient({
           )}
         </div>
 
+        {/* Tasks List Loading Banner (shown regardless of empty/filtered state) */}
+        {isSyncingNewTask && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-3 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 animate-pulse shadow-xs"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+              <Loader2 className="h-4 w-4 animate-spin" />
+            </div>
+            <div className="flex-1 space-y-1">
+              <p className="text-sm font-semibold text-primary">
+                {isDeletingTask
+                  ? "กำลังลบงานและดึงข้อมูลล่าสุด..."
+                  : "กำลังบันทึกและดึงข้อมูลงานล่าสุด..."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                กรุณารอสักครู่ ระหว่างนี้จะไม่สามารถแก้ไข เปลี่ยนสถานะ หรือลบงานอื่นได้
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Tasks List with Drag & Drop */}
+        <div
+          aria-busy={isSyncingNewTask}
+          className={
+            isSyncingNewTask
+              ? "pointer-events-none select-none opacity-60 transition-opacity duration-150"
+              : "transition-opacity duration-150"
+          }
+        >
         {tasks.length === 0 ? (
           <div className="rounded-2xl border-2 border-dashed px-5 py-14 text-center">
             <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-secondary">
@@ -1506,8 +1596,9 @@ export default function ProjectClient({
             </p>
             <button
               type="button"
+              disabled={isSyncingNewTask}
               onClick={() => setFilterStatus("all")}
-              className="mt-2 text-xs text-primary underline hover:text-primary/80"
+              className="mt-2 text-xs text-primary underline hover:text-primary/80 disabled:opacity-50"
             >
               แสดงงานทั้งหมด
             </button>
@@ -1521,26 +1612,11 @@ export default function ProjectClient({
                   {...provided.droppableProps}
                   className="space-y-3"
                 >
-                  {/* Creating Note/Task Loading State Card */}
-                  {isAddingTask && (
-                    <div className="flex items-center gap-3 p-4 rounded-2xl border border-primary/30 bg-primary/5 animate-pulse shadow-xs">
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      </div>
-                      <div className="flex-1 space-y-1">
-                        <p className="text-sm font-semibold text-primary">
-                          กำลังบันทึกข้อมูลงาน / โน้ตใหม่...
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          กรุณารอสักครู่ ระบบกำลังบันทึกข้อมูล
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
                   {processedTasks.map((task: any, index: number) => {
                     const isDragEnabled =
-                      sortBy === "custom" && filterStatus === "all";
+                      sortBy === "custom" &&
+                      filterStatus === "all" &&
+                      !isSyncingNewTask;
                     const isStatusUpdating = updatingStatusTaskId === task.id;
                     const isTitleSaving = savingTitleTaskId === task.id;
                     const isDeleting = deletingTaskId === task.id;
@@ -1616,13 +1692,13 @@ export default function ProjectClient({
                                         defaultValue={task.title}
                                         autoFocus
                                         required
-                                        disabled={isTitleSaving}
+                                        disabled={isTitleSaving || isSyncingNewTask}
                                         className="h-9 min-w-0 flex-1 rounded-lg border bg-background px-3 text-sm outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-60"
                                       />
                                       <div className="flex gap-2">
                                         <button
                                           type="submit"
-                                          disabled={isTitleSaving}
+                                          disabled={isTitleSaving || isSyncingNewTask}
                                           className="flex h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
                                           title="บันทึกการแก้ไข"
                                         >
@@ -1639,7 +1715,7 @@ export default function ProjectClient({
                                         </button>
                                         <button
                                           type="button"
-                                          disabled={isTitleSaving}
+                                          disabled={isTitleSaving || isSyncingNewTask}
                                           onClick={() => setEditingTaskId(null)}
                                           className="flex h-9 items-center justify-center gap-1.5 rounded-md bg-secondary px-3 text-xs font-medium hover:bg-secondary/80 disabled:opacity-60"
                                         >
@@ -1682,8 +1758,9 @@ export default function ProjectClient({
                                         {renderTaskDateBadges(task)}
                                         <button
                                           type="button"
+                                          disabled={isSyncingNewTask}
                                           onClick={() => openTaskDetail(task)}
-                                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded-md transition-colors border border-primary/20"
+                                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary bg-primary/10 hover:bg-primary/20 px-2 py-0.5 rounded-md transition-colors border border-primary/20 disabled:opacity-50"
                                         >
                                           <FileText className="w-3 h-3" />
                                           <span>
@@ -1737,12 +1814,12 @@ export default function ProjectClient({
                                       onClick={() =>
                                         handleStatusChange(task.id, "todo")
                                       }
-                                      disabled={isStatusUpdating}
+                                      disabled={isStatusUpdating || isSyncingNewTask}
                                       className={`flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium sm:px-3 transition-colors ${
                                         task.status === "todo"
                                           ? "bg-background text-foreground shadow-sm"
                                           : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
-                                      } ${isStatusUpdating ? "opacity-70 cursor-not-allowed" : ""}`}
+                                      } ${isStatusUpdating || isSyncingNewTask ? "opacity-70 cursor-not-allowed" : ""}`}
                                     >
                                       {isStatusUpdating &&
                                       updatingStatusTarget === "todo" ? (
@@ -1766,12 +1843,12 @@ export default function ProjectClient({
                                           "in_progress",
                                         )
                                       }
-                                      disabled={isStatusUpdating}
+                                      disabled={isStatusUpdating || isSyncingNewTask}
                                       className={`flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium sm:px-3 transition-colors ${
                                         task.status === "in_progress"
                                           ? "bg-blue-100 text-blue-700 font-semibold dark:bg-blue-950/60 dark:text-blue-300"
                                           : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
-                                      } ${isStatusUpdating ? "opacity-70 cursor-not-allowed" : ""}`}
+                                      } ${isStatusUpdating || isSyncingNewTask ? "opacity-70 cursor-not-allowed" : ""}`}
                                     >
                                       {isStatusUpdating &&
                                       updatingStatusTarget === "in_progress" ? (
@@ -1792,12 +1869,12 @@ export default function ProjectClient({
                                       onClick={() =>
                                         handleStatusChange(task.id, "done")
                                       }
-                                      disabled={isStatusUpdating}
+                                      disabled={isStatusUpdating || isSyncingNewTask}
                                       className={`flex min-h-9 w-full items-center justify-center gap-1.5 rounded-md px-2 text-xs font-medium sm:px-3 transition-colors ${
                                         task.status === "done"
                                           ? "bg-emerald-100 text-emerald-700 font-semibold dark:bg-emerald-950/60 dark:text-emerald-300"
                                           : "text-muted-foreground hover:bg-background/60 hover:text-foreground"
-                                      } ${isStatusUpdating ? "opacity-70 cursor-not-allowed" : ""}`}
+                                      } ${isStatusUpdating || isSyncingNewTask ? "opacity-70 cursor-not-allowed" : ""}`}
                                     >
                                       {isStatusUpdating &&
                                       updatingStatusTarget === "done" ? (
@@ -1817,7 +1894,7 @@ export default function ProjectClient({
                                   <div className="flex w-full gap-1.5 lg:w-auto items-center">
                                     <button
                                       type="button"
-                                      disabled={isStatusUpdating}
+                                      disabled={isStatusUpdating || isSyncingNewTask}
                                       onClick={() => openTaskDetail(task)}
                                       className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-3 text-xs font-semibold text-primary hover:bg-primary/10 hover:border-primary/40 transition-colors shadow-2xs lg:flex-none disabled:opacity-50"
                                       title="แก้ไขรายละเอียดและคุณสมบัติงาน"
@@ -1828,7 +1905,7 @@ export default function ProjectClient({
 
                                     <button
                                       type="button"
-                                      disabled={isDeleting || isStatusUpdating}
+                                      disabled={isDeleting || isStatusUpdating || isSyncingNewTask}
                                       onClick={() => handleDeleteTask(task.id)}
                                       className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-red-200 bg-red-50 text-xs font-medium text-red-600 hover:bg-red-100 hover:border-red-300 transition-colors disabled:opacity-50"
                                       title="ลบงาน"
@@ -1877,6 +1954,7 @@ export default function ProjectClient({
             ))}
           </div>
         )}
+        </div>
       </section>
 
       {/* Task Detail Modal */}

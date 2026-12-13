@@ -64,6 +64,7 @@ import {
   CheckCircle2,
   Pencil,
   Filter,
+  Loader2,
 } from "lucide-react";
 import ShareModal from "@/components/ShareModal";
 import { NoteFormModal } from "@/components/NoteFormModal";
@@ -361,6 +362,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
   };
 
   const handleTogglePin = async (noteId: string, nextPinned: boolean) => {
+    if (isNotesBusy) return;
     setNotes((prev) =>
       prev
         .map((n) => (n.id === noteId ? { ...n, is_pinned: nextPinned } : n))
@@ -500,6 +502,9 @@ export default function NotesPage({ noteType, initialData }: Props) {
     return true;
   });
   const [isSubmittingNote, setIsSubmittingNote] = useState(false);
+  const [isSyncingNotes, setIsSyncingNotes] = useState(false);
+  const [deletingNoteId, setDeletingNoteId] = useState<string | null>(null);
+  const isNotesBusy = isSyncingNotes || deletingNoteId !== null;
   const [isSubmittingCategory, setIsSubmittingCategory] = useState(false);
 
   const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
@@ -705,8 +710,15 @@ export default function NotesPage({ noteType, initialData }: Props) {
       }
     }
 
-    invalidateNotesCache(noteType);
-    loadNotes().catch(() => {});
+    setIsSyncingNotes(true);
+    try {
+      invalidateNotesCache(noteType);
+      await loadNotes();
+    } catch {
+      // ignore refresh error
+    } finally {
+      setIsSyncingNotes(false);
+    }
   };
 
   useEffect(() => {
@@ -1122,11 +1134,13 @@ export default function NotesPage({ noteType, initialData }: Props) {
   };
 
   const openNewNoteModal = () => {
+    if (isNotesBusy) return;
     setEditingNote(null);
     setIsNoteModalOpen(true);
   };
 
   const handleEditNoteClick = (note: Note) => {
+    if (isNotesBusy) return;
     setEditingNote(note);
     setIsNoteModalOpen(true);
   };
@@ -1137,6 +1151,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
   };
 
   const handleInlineStatusChange = async (note: Note, newStatus: string) => {
+    if (isNotesBusy) return;
     const originalStatus = note.status;
     setNotes((prevNotes) =>
       prevNotes.map((n) =>
@@ -1172,6 +1187,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
   };
 
   const handleDeleteNote = async (id: string) => {
+    if (isNotesBusy) return;
     const result = await Swal.fire({
       title: "ลบโน้ตนี้?",
       text: "คุณจะไม่สามารถกู้คืนข้อมูลนี้ได้ และไฟล์แนบในระบบจะถูกลบออกถาวร!",
@@ -1184,6 +1200,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
     });
 
     if (result.isConfirmed) {
+      setDeletingNoteId(id);
       try {
         const targetNote = notes.find((n) => n.id === id);
         // ลบไฟล์ PDF / รูปภาพแนบใน Storage ทันที
@@ -1199,7 +1216,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
         removeCachedNote(id, targetNote?.file_path).catch(() => {});
         invalidateNotesCache(noteType);
         invalidateNoteQualitiesCache(id);
-        setNotes((prev) => prev.filter((note) => note.id !== id));
+        await loadNotes();
         if (readingNote?.id === id) setReadingNote(null);
         if (pdfStudioNote?.id === id) {
           setPdfStudioNote(null);
@@ -1216,6 +1233,8 @@ export default function NotesPage({ noteType, initialData }: Props) {
         });
       } catch {
         Swal.fire("ข้อผิดพลาด!", "ไม่สามารถลบโน้ตได้", "error");
+      } finally {
+        setDeletingNoteId(null);
       }
     }
   };
@@ -1463,8 +1482,19 @@ export default function NotesPage({ noteType, initialData }: Props) {
           >
             จัดการหมวดหมู่
           </Button>
-          <Button onClick={openNewNoteModal} className="w-full sm:w-auto text-white px-2 sm:px-4">
-            + สร้าง Note ใหม่
+          <Button
+            onClick={openNewNoteModal}
+            disabled={isNotesBusy}
+            className="w-full sm:w-auto text-white px-2 sm:px-4"
+          >
+            {isSyncingNotes ? (
+              <span className="inline-flex items-center gap-1.5">
+                <Loader2 className="w-4 h-4 animate-spin" />
+                กำลังอัปเดต...
+              </span>
+            ) : (
+              "+ สร้าง Note ใหม่"
+            )}
           </Button>
         </div>
       </div>
@@ -1843,7 +1873,34 @@ export default function NotesPage({ noteType, initialData }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-2">
+        {isNotesBusy && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mt-2 flex items-center gap-3 rounded-2xl border border-primary/30 bg-primary/5 p-4 animate-pulse shadow-xs"
+          >
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/20 text-primary">
+              <Loader2 className="h-4 w-4 animate-spin" />
+            </div>
+            <div className="flex-1 space-y-1">
+              <p className="text-sm font-semibold text-primary">
+                {deletingNoteId !== null
+                  ? "กำลังลบโน้ตและดึงข้อมูลล่าสุด..."
+                  : "กำลังบันทึกและดึงข้อมูลโน้ตล่าสุด..."}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                กรุณารอสักครู่ ระหว่างนี้จะไม่สามารถแก้ไข เปลี่ยนสถานะ หรือลบโน้ตอื่นได้
+              </p>
+            </div>
+          </div>
+        )}
+
+        <div
+          aria-busy={isNotesBusy}
+          className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-2 transition-opacity duration-150 ${
+            isNotesBusy ? "pointer-events-none select-none opacity-60" : ""
+          }`}
+        >
           {paginatedNotes.length === 0 ? (
             <p className="text-muted-foreground col-span-full text-center py-12 border-2 border-dashed rounded-xl">
               ไม่พบโน้ตในหมวดหมู่นี้ หรือยังไม่มีโน้ตเลย
@@ -1852,7 +1909,9 @@ export default function NotesPage({ noteType, initialData }: Props) {
             paginatedNotes.map((note, index) => (
               <Card
                 key={note.id}
-                onClick={() => setReadingNote(note)}
+                onClick={() => {
+                  if (!isNotesBusy) setReadingNote(note);
+                }}
                 className={`flex flex-col h-full relative group overflow-hidden cursor-pointer hover:shadow-md hover:border-primary/40 transition-[border-color,box-shadow] duration-150 ${getCardStyle(note.status)}`}
               >
                 {/* Index Number */}
@@ -1889,8 +1948,9 @@ export default function NotesPage({ noteType, initialData }: Props) {
                 >
                   <button
                     type="button"
+                    disabled={isNotesBusy}
                     onClick={() => handleTogglePin(note.id, !note.is_pinned)}
-                    className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                    className={`p-1.5 rounded-md transition-colors cursor-pointer disabled:opacity-50 ${
                       note.is_pinned
                         ? "text-amber-500 bg-amber-50 dark:bg-amber-950/50"
                         : "text-muted-foreground/60 hover:text-amber-500 hover:bg-muted"
@@ -1901,11 +1961,12 @@ export default function NotesPage({ noteType, initialData }: Props) {
                   </button>
                   <button
                     type="button"
+                    disabled={isNotesBusy}
                     onClick={() => {
                       setShareItem({ type: "note", item: note });
                       setIsShareModalOpen(true);
                     }}
-                    className={`p-1.5 rounded-md transition-colors cursor-pointer ${
+                    className={`p-1.5 rounded-md transition-colors cursor-pointer disabled:opacity-50 ${
                       note.is_shared
                         ? "text-sky-600 bg-sky-50 dark:bg-sky-950/50"
                         : "text-muted-foreground/60 hover:text-sky-600 hover:bg-muted"
@@ -1916,8 +1977,9 @@ export default function NotesPage({ noteType, initialData }: Props) {
                   </button>
                   <button
                     type="button"
+                    disabled={isNotesBusy}
                     onClick={() => handleCopyContent(note.content)}
-                    className="p-1.5 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
+                    className="p-1.5 rounded-md text-muted-foreground/60 hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:opacity-50"
                     title="คัดลอกข้อความ"
                   >
                     <Copy className="w-3.5 h-3.5" />
@@ -1938,10 +2000,11 @@ export default function NotesPage({ noteType, initialData }: Props) {
                     <div className="relative inline-block">
                       <select
                         value={note.status || "ทั่วไป"}
+                        disabled={isNotesBusy}
                         onChange={(e) =>
                           handleInlineStatusChange(note, e.target.value)
                         }
-                        className={`appearance-none px-2 pl-2 pr-5 py-0.5 rounded-md text-xs font-semibold cursor-pointer outline-none border border-transparent hover:border-current ${getStatusBadgeColor(note.status)}`}
+                        className={`appearance-none px-2 pl-2 pr-5 py-0.5 rounded-md text-xs font-semibold cursor-pointer outline-none border border-transparent hover:border-current disabled:opacity-50 ${getStatusBadgeColor(note.status)}`}
                       >
                         <option value="ทั่วไป" className="bg-background text-foreground">
                           ทั่วไป
@@ -2057,6 +2120,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          disabled={isNotesBusy}
                           onClick={() => openPdfStudio(note)}
                           className="h-7 px-2 text-xs text-blue-700 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40 gap-1 rounded-md"
                           title="เปิดเขียน/วาดบน PDF"
@@ -2069,6 +2133,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        disabled={isNotesBusy}
                         onClick={() => setReadingNote(note)}
                         className="h-7 px-2 text-xs text-emerald-700 hover:text-emerald-800 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-950/40 gap-1 rounded-md"
                         title="อ่านบันทึกแบบเต็ม"
@@ -2080,6 +2145,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        disabled={isNotesBusy}
                         onClick={() => handleEditNoteClick(note)}
                         className="h-7 px-2 text-xs text-blue-700 hover:text-blue-800 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-950/40 gap-1 rounded-md"
                         title="แก้ไขบันทึก"
@@ -2091,11 +2157,16 @@ export default function NotesPage({ noteType, initialData }: Props) {
                         type="button"
                         variant="ghost"
                         size="sm"
+                        disabled={isNotesBusy}
                         onClick={() => handleDeleteNote(note.id)}
                         className="h-7 px-2 text-xs text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/40 gap-1 rounded-md"
                         title="ลบบันทึก"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        {deletingNoteId === note.id ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-3.5 h-3.5" />
+                        )}
                         <span>ลบ</span>
                       </Button>
                     </div>
@@ -2111,7 +2182,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
             <Button
               variant="outline"
               onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1}
+              disabled={currentPage === 1 || isNotesBusy}
               className="px-3 sm:px-4"
             >
               ก่อนหน้า
@@ -2124,7 +2195,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
               onClick={() =>
                 setCurrentPage((prev) => Math.min(prev + 1, totalPages))
               }
-              disabled={currentPage === totalPages}
+              disabled={currentPage === totalPages || isNotesBusy}
               className="px-3 sm:px-4"
             >
               ถัดไป
@@ -2748,8 +2819,13 @@ export default function NotesPage({ noteType, initialData }: Props) {
         noteType={noteType}
         defaultCategoryId={filterCategory === "all" ? null : filterCategory}
         onSuccess={async () => {
-          invalidateNotesCache(noteType);
-          await loadNotes();
+          setIsSyncingNotes(true);
+          try {
+            invalidateNotesCache(noteType);
+            await loadNotes();
+          } finally {
+            setIsSyncingNotes(false);
+          }
         }}
       />
 
