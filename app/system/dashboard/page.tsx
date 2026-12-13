@@ -26,8 +26,6 @@ import {
   Compass,
   ListTodo,
   AlertCircle,
-  Flame,
-  Target,
 } from "lucide-react";
 
 // Helper สำหรับวันที่ภาษาไทย
@@ -264,10 +262,6 @@ async function DashboardData() {
     };
   };
 
-  const pinnedFocusProjects = projects
-    .filter((p) => Boolean(p.is_pinned))
-    .map(mapDashboardProject);
-
   const activeProjects = projects.slice(0, 4).map(mapDashboardProject);
 
   // รวบรวมงานค้างเร่งด่วนจากทุกโปรเจกต์ (Pending Tasks — ดันงานจากโปรเจกต์ที่ปักหมุดขึ้นก่อน)
@@ -361,109 +355,6 @@ async function DashboardData() {
           </div>
         </div>
       </div>
-
-      {/* 1.5 Focus Project Banner (โปรเจกต์ที่ปักหมุดไว้เพื่อ Focus) */}
-      {pinnedFocusProjects.length > 0 && (
-        <section className="relative overflow-hidden rounded-3xl border border-amber-300/70 dark:border-amber-500/40 bg-gradient-to-br from-amber-500/10 via-card to-orange-500/5 p-5 sm:p-6 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-amber-500 text-white shadow-xs shrink-0">
-                <Flame className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <h2 className="text-base sm:text-lg font-bold text-foreground">
-                    Focus Project
-                  </h2>
-                  <span className="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                    ปักหมุด {pinnedFocusProjects.length} โปรเจกต์
-                  </span>
-                </div>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  โปรเจกต์สำคัญที่คุณเลือกปักหมุดเพื่อโฟกัสเป็นลำดับแรก
-                </p>
-              </div>
-            </div>
-            <Link
-              href="/system/projects"
-              className="inline-flex items-center gap-1 self-start sm:self-auto rounded-xl bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition-colors"
-            >
-              จัดการหมุดโปรเจกต์ <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-            {pinnedFocusProjects.map((p) => {
-              const isCompleted = p.totalTasks > 0 && p.progress === 100;
-              return (
-                <Link
-                  key={p.id}
-                  href={`/system/projects/${p.id}`}
-                  className="group flex flex-col justify-between rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-background/90 p-4 transition-[border-color,box-shadow] duration-200 hover:border-amber-500 hover:shadow-sm"
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <Pin className="h-3.5 w-3.5 text-amber-500 fill-amber-500 shrink-0" />
-                        <h3 className="truncate font-bold text-sm text-foreground group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                          {p.name}
-                        </h3>
-                      </div>
-                      <span
-                        className={`shrink-0 text-xs font-bold ${
-                          isCompleted
-                            ? "text-emerald-600"
-                            : "text-amber-600 dark:text-amber-400"
-                        }`}
-                      >
-                        {p.progress}%
-                      </span>
-                    </div>
-
-                    {p.description && (
-                      <p className="mt-1 text-xs text-muted-foreground line-clamp-1">
-                        {p.description}
-                      </p>
-                    )}
-
-                    {p.target_count && p.target_count > 0 && (
-                      <div className="mt-2 inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
-                        <Target className="h-3 w-3" />
-                        <span>
-                          เป้าหมาย: {p.doneTasks} / {p.target_count}{" "}
-                          {p.target_label || "ชิ้น"}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-3 pt-2.5 border-t border-border/50 space-y-2">
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                      <div
-                        className={`h-full rounded-full transition-[width] duration-500 ${
-                          isCompleted ? "bg-emerald-500" : "bg-amber-500"
-                        }`}
-                        style={{ width: `${p.progress}%` }}
-                      />
-                    </div>
-                    <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                      <span>
-                        สำเร็จ {p.doneTasks} จาก {p.totalTasks} ภารกิจ
-                      </span>
-                      {p.due_date && (
-                        <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
-                          <Clock className="h-3 w-3" />
-                          {new Date(p.due_date).toLocaleDateString("th-TH")}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       {/* 2. Top Metric Cards (4 Cards Grid with Color Theme) */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

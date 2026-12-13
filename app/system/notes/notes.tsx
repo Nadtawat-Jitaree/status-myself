@@ -38,6 +38,7 @@ import { createClient } from "@/lib/supabase/client";
 import {
   Pin,
   Maximize2,
+  Minimize2,
   FileText,
   Image as ImageIcon,
   ExternalLink,
@@ -505,6 +506,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
   const [isCategoryModalOpen, setIsCategoryModalOpen] = useState(false);
 
   const [readingNote, setReadingNote] = useState<Note | null>(null);
+  const [isReadingNoteExpanded, setIsReadingNoteExpanded] = useState(false);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
 
   // PDF Note Studio state
@@ -706,6 +708,12 @@ export default function NotesPage({ noteType, initialData }: Props) {
     invalidateNotesCache(noteType);
     loadNotes().catch(() => {});
   };
+
+  useEffect(() => {
+    if (!readingNote) {
+      setIsReadingNoteExpanded(false);
+    }
+  }, [readingNote]);
 
   useEffect(() => {
     const loadPdfUrl = async () => {
@@ -2384,15 +2392,23 @@ export default function NotesPage({ noteType, initialData }: Props) {
       )}
 
       {readingNote && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-2 sm:p-4 md:p-10">
+        <div
+          className={`fixed inset-0 z-[60] flex items-center justify-center bg-black/80 ${
+            isReadingNoteExpanded ? "p-0" : "p-2 sm:p-4 md:p-10"
+          }`}
+        >
           <div
-            className={`w-full h-full max-h-[90vh] bg-background rounded-2xl overflow-hidden flex flex-col relative ${!readingNote.file_path ? "max-w-4xl" : ""}`}
+            className={`bg-background overflow-hidden flex flex-col relative ${
+              isReadingNoteExpanded
+                ? "w-screen h-[100dvh] max-h-none max-w-none rounded-none"
+                : `w-full h-full max-h-[90vh] rounded-2xl ${!readingNote.file_path ? "max-w-4xl" : ""}`
+            }`}
           >
-            <div className="flex items-start justify-between p-3 sm:p-5 md:p-6 border-b">
-              <h2 className="pt-10 sm:pt-0 text-lg sm:text-2xl md:text-3xl font-bold pr-24 sm:pr-28 leading-tight line-clamp-2">
+            <div className="flex items-start justify-between p-3 sm:p-5 md:p-6 border-b shrink-0">
+              <h2 className="pt-10 sm:pt-0 text-lg sm:text-2xl md:text-3xl font-bold sm:pr-40 leading-tight line-clamp-2">
                 {readingNote.title}
               </h2>
-              <div className="flex items-center gap-2 absolute top-5 right-5">
+              <div className="flex items-center gap-1.5 sm:gap-2 absolute top-4 right-4 sm:top-5 sm:right-5">
                 <Button
                   variant="outline"
                   size="sm"
@@ -2414,10 +2430,31 @@ export default function NotesPage({ noteType, initialData }: Props) {
                   )}
                 </Button>
                 <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() =>
+                    setIsReadingNoteExpanded((expanded) => !expanded)
+                  }
+                  className="h-9 w-9 rounded-md hover:bg-slate-100"
+                  title={isReadingNoteExpanded ? "ย่อหน้าต่าง" : "ขยายเต็มจอ"}
+                  aria-label={
+                    isReadingNoteExpanded ? "ย่อหน้าต่าง" : "ขยายเต็มจอ"
+                  }
+                >
+                  {isReadingNoteExpanded ? (
+                    <Minimize2 className="w-5 h-5" />
+                  ) : (
+                    <Maximize2 className="w-5 h-5" />
+                  )}
+                </Button>
+                <Button
                   variant="ghost"
                   size="icon"
                   onClick={() => setReadingNote(null)}
                   className="h-9 w-9 rounded-md hover:bg-slate-100"
+                  title="ปิด"
+                  aria-label="ปิด"
                 >
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
@@ -2562,7 +2599,13 @@ export default function NotesPage({ noteType, initialData }: Props) {
                     )}
                   </div>
                 </div>
-                <div className="max-w-none text-base md:text-lg leading-relaxed text-slate-800 dark:text-slate-200 lg:h-[500px] overflow-y-auto pr-2">
+                <div
+                  className={`max-w-none text-base md:text-lg leading-relaxed text-slate-800 dark:text-slate-200 overflow-y-auto pr-2 ${
+                    isReadingNoteExpanded
+                      ? "lg:h-[calc(100dvh-290px)]"
+                      : "lg:h-[500px]"
+                  }`}
+                >
                   <NoteContentRenderer
                     content={readingNote.content}
                     emptyText="ไม่มีรายละเอียดเนื้อหา"
@@ -2617,11 +2660,19 @@ export default function NotesPage({ noteType, initialData }: Props) {
                           getAttachmentUrl(readingNote.file_path),
                         )
                       }
-                      className="relative group cursor-pointer overflow-hidden rounded-xl border bg-black/5 flex items-center justify-center max-h-[500px]"
+                      className={`relative group cursor-pointer overflow-hidden rounded-xl border bg-black/5 flex items-center justify-center ${
+                        isReadingNoteExpanded
+                          ? "max-h-[calc(100dvh-220px)]"
+                          : "max-h-[500px]"
+                      }`}
                     >
                       <img
                         src={getAttachmentUrl(readingNote.file_path)}
-                        className="w-full h-auto max-h-[500px] object-contain rounded-xl"
+                        className={`w-full h-auto object-contain rounded-xl ${
+                          isReadingNoteExpanded
+                            ? "max-h-[calc(100dvh-220px)]"
+                            : "max-h-[500px]"
+                        }`}
                         alt="ไฟล์แนบ"
                       />
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-sm gap-2 font-medium">
@@ -2632,7 +2683,11 @@ export default function NotesPage({ noteType, initialData }: Props) {
                     <div className="relative group rounded-xl overflow-hidden border border-slate-200">
                       <iframe
                         src={pdfUrl}
-                        className="w-full lg:h-[500px]"
+                        className={`w-full ${
+                          isReadingNoteExpanded
+                            ? "h-[450px] lg:h-[calc(100dvh-220px)]"
+                            : "lg:h-[500px]"
+                        }`}
                         title="PDF Viewer"
                       />
                       <button

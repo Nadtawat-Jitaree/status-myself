@@ -18,7 +18,6 @@ import {
   FolderOpen,
   Pin,
   ArrowRight,
-  Flame,
 } from "lucide-react";
 import Swal from "@/lib/swal";
 import {
@@ -335,128 +334,6 @@ function ProjectCard({
   );
 }
 
-// ─── Focus Project Banner ─────────────────────────────────────────────
-function FocusProjectBanner({
-  pinnedProjects,
-  onTogglePin,
-  pinningId,
-}: {
-  pinnedProjects: ProjectSummary[];
-  onTogglePin: (project: ProjectSummary, nextPinned: boolean) => void;
-  pinningId: string | null;
-}) {
-  if (pinnedProjects.length === 0) return null;
-
-  return (
-    <section className="relative overflow-hidden rounded-2xl border border-amber-300/70 dark:border-amber-500/40 bg-gradient-to-br from-amber-500/10 via-card to-orange-500/5 p-5 shadow-xs">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500 text-white shadow-xs">
-            <Flame className="w-5 h-5" />
-          </div>
-          <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base sm:text-lg font-bold text-foreground">
-                Focus Project
-              </h2>
-              <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30">
-                {pinnedProjects.length} โปรเจกต์
-              </span>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              โปรเจกต์ที่ปักหมุดไว้เพื่อโฟกัสเป็นพิเศษ
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-        {pinnedProjects.map((project) => {
-          const { total, done, progress } = project.taskSummary;
-          const isCompleted = total > 0 && done === total;
-
-          return (
-            <Link
-              key={project.id}
-              href={`/system/projects/${project.id}`}
-              className="group relative flex flex-col justify-between rounded-xl border border-amber-300/60 dark:border-amber-500/30 bg-background/90 p-4 hover:border-amber-500 hover:shadow-sm transition-[border-color,box-shadow] duration-150"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-1.5">
-                    <Pin className="w-3.5 h-3.5 text-amber-500 fill-amber-500 shrink-0" />
-                    <h3 className="font-bold text-sm text-foreground truncate group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors">
-                      {project.name}
-                    </h3>
-                  </div>
-                  <p className="text-xs text-muted-foreground line-clamp-1 mt-1">
-                    {project.description || "ไม่มีคำอธิบายเพิ่มเติม"}
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  disabled={pinningId === project.id}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    onTogglePin(project, false);
-                  }}
-                  className="p-1.5 rounded-lg text-amber-500 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 dark:hover:bg-amber-900/60 transition-colors shrink-0 cursor-pointer disabled:opacity-50"
-                  title="ยกเลิกการปักหมุด"
-                  aria-label="ยกเลิกการปักหมุด"
-                >
-                  <Pin className="w-3.5 h-3.5 fill-amber-500" />
-                </button>
-              </div>
-
-              {project.target_count && project.target_count > 0 && (
-                <div className="mt-2.5 inline-flex items-center gap-1 self-start px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 text-[11px] font-semibold">
-                  <Target className="w-3 h-3" />
-                  <span>
-                    เป้าหมาย: {done} / {project.target_count} {project.target_label || "งาน"}
-                  </span>
-                </div>
-              )}
-
-              <div className="mt-3 pt-2.5 border-t border-border/50 space-y-1.5">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-muted-foreground font-medium">
-                    {total === 0 ? "ยังไม่มีงานย่อย" : `${done}/${total} ภารกิจ`}
-                  </span>
-                  <span className={cn("font-bold", isCompleted ? "text-emerald-600" : "text-amber-600 dark:text-amber-400")}>
-                    {progress}%
-                  </span>
-                </div>
-                <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
-                  <div
-                    className={cn(
-                      "h-full rounded-full transition-[width] duration-500",
-                      isCompleted ? "bg-emerald-500" : "bg-amber-500"
-                    )}
-                    style={{ width: `${progress}%` }}
-                  />
-                </div>
-                <div className="flex items-center justify-between text-[11px] text-muted-foreground pt-0.5">
-                  {project.due_date ? (
-                    <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-medium">
-                      <Calendar className="w-3 h-3" />
-                      กำหนด: {new Date(project.due_date).toLocaleDateString("th-TH")}
-                    </span>
-                  ) : (
-                    <span>คลิกเพื่อเข้าจัดการ</span>
-                  )}
-                  <ArrowRight className="w-3.5 h-3.5 opacity-60 group-hover:translate-x-0.5 transition-transform" />
-                </div>
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 // ─── Main Component ───────────────────────────────────────────────────
 export default function ProjectListClient({ initialData }: { initialData: ProjectsPagedResponse }) {
   const router = useRouter();
@@ -468,14 +345,10 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
     (searchParams.get("status") as StatusFilter) || "all"
   );
   const [projects, setProjects] = useState<ProjectSummary[]>(initialData.projects);
-  const [pinnedProjects, setPinnedProjects] = useState<ProjectSummary[]>(
-    initialData.pinnedProjects || []
-  );
   const [pinningId, setPinningId] = useState<string | null>(null);
 
   useEffect(() => {
     setProjects(initialData.projects);
-    setPinnedProjects(initialData.pinnedProjects || []);
   }, [initialData]);
 
   const { pagination, statusCounts } = initialData;
@@ -483,7 +356,6 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
   const handleTogglePin = async (project: ProjectSummary, nextPinned: boolean) => {
     if (pinningId) return;
     const prevProjects = projects;
-    const prevPinnedProjects = pinnedProjects;
 
     setPinningId(project.id);
 
@@ -499,22 +371,13 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
         })
     );
 
-    setPinnedProjects((prev) => {
-      if (nextPinned) {
-        const exists = prev.some((p) => p.id === project.id);
-        const updated = { ...project, is_pinned: true };
-        return exists ? prev.map((p) => (p.id === project.id ? updated : p)) : [updated, ...prev];
-      }
-      return prev.filter((p) => p.id !== project.id);
-    });
-
     try {
       await togglePinProject(project.id, nextPinned);
       Swal.fire({
         toast: true,
         position: "top-end",
         icon: "success",
-        title: nextPinned ? "ปักหมุด Focus Project แล้ว" : "ยกเลิกการปักหมุดแล้ว",
+        title: nextPinned ? "ปักหมุดแล้ว" : "ยกเลิกการปักหมุดแล้ว",
         timer: 1500,
         showConfirmButton: false,
       });
@@ -523,7 +386,6 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
       });
     } catch (err: any) {
       setProjects(prevProjects);
-      setPinnedProjects(prevPinnedProjects);
       Swal.fire({
         icon: "error",
         title: "ปักหมุดไม่สำเร็จ",
@@ -582,13 +444,6 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
 
   return (
     <div className="space-y-6">
-      {/* ─── Focus Project Banner (Pinned) ─── */}
-      <FocusProjectBanner
-        pinnedProjects={pinnedProjects}
-        onTogglePin={handleTogglePin}
-        pinningId={pinningId}
-      />
-
       {/* ─── Search & Filter Bar ─── */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         {/* Search Form */}
