@@ -30,6 +30,8 @@ import {
   BarChart2,
   Download,
   ListChecks,
+  Shield,
+  Crown,
 } from "lucide-react";
 import Swal from "@/lib/swal";
 import {
@@ -38,6 +40,13 @@ import {
   getPointsToNextLevel,
   QUALITY_LEVELS,
 } from "@/lib/quality-levels";
+import {
+  ADVENTURER_RANKS,
+  getAdventurerRank,
+  getNextAdventurerRank,
+  getAdventurerRankProgress,
+  getPointsToNextRank,
+} from "@/lib/adventurer-ranks";
 
 interface QualityManagerProps {
   initialQualities: Quality[];
@@ -61,6 +70,10 @@ export function QualityManager({
 
   // คำนวณแต้มรวมทั้งหมด
   const totalPoints = qualities.reduce((acc, q) => acc + (q.points || 0), 0);
+  const adventurerRank = getAdventurerRank(totalPoints);
+  const nextAdventurerRank = getNextAdventurerRank(totalPoints);
+  const rankProgress = getAdventurerRankProgress(totalPoints);
+  const pointsToNextRank = getPointsToNextRank(totalPoints);
 
   // คำนวณ Telemetry Stats ของแต่ละ Quality จาก Transactions
   const qualityStatsMap = useMemo(() => {
@@ -227,37 +240,198 @@ export function QualityManager({
         </div>
       </div>
 
-      {/* Level Reference Table */}
-      <details className="group border border-border rounded-xl overflow-hidden">
-        <summary className="flex items-center justify-between cursor-pointer p-3 bg-muted/30 hover:bg-muted/50 transition-colors list-none">
-          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-            <Trophy className="w-3.5 h-3.5 text-amber-500" />
-            ตารางระดับทั้งหมด — 10 Level
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground group-open:rotate-90 transition-transform" />
-        </summary>
-        <div className="p-3 bg-card">
-          <div className="grid grid-cols-2 sm:grid-cols-5 gap-1.5">
-            {QUALITY_LEVELS.map((lvl) => (
+      {/* Adventurer Guild Rank Card (แอบเบียวอนิเมะ) */}
+      <div
+        className={`relative overflow-hidden rounded-2xl border ${adventurerRank.borderGlow} bg-card p-5 sm:p-6 shadow-sm`}
+      >
+        {/* Subtle anime aura background */}
+        <div
+          className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${adventurerRank.auraBg}`}
+        />
+        <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-gradient-to-br from-primary/10 to-transparent blur-2xl" />
+
+        <div className="relative flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          {/* Left: Rank Crest + Title + Chuuni Quote */}
+          <div className="flex items-start sm:items-center gap-4">
+            <div className="relative shrink-0">
               <div
-                key={lvl.level}
-                className="flex items-center gap-2 p-2 rounded-lg border border-border text-xs"
+                className={`w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br ${adventurerRank.gradient} p-[2px] shadow-md`}
               >
-                <span className="text-base">{lvl.emoji}</span>
-                <div className="min-w-0">
-                  <div className="font-semibold text-foreground truncate">
-                    Lv.{lvl.level} {lvl.name}
-                  </div>
-                  <div className="text-muted-foreground">
-                    {lvl.minPoints}
-                    {lvl.maxPoints === -1 ? "+" : `–${lvl.maxPoints}`} แต้ม
-                  </div>
+                <div className="w-full h-full rounded-[14px] bg-card/95 dark:bg-zinc-950/90 flex flex-col items-center justify-center relative overflow-hidden">
+                  <span className="text-[10px] font-mono font-bold tracking-widest text-muted-foreground leading-none">
+                    RANK
+                  </span>
+                  <span
+                    className={`font-black tracking-tight leading-none mt-0.5 bg-gradient-to-br ${adventurerRank.gradient} bg-clip-text text-transparent ${
+                      adventurerRank.rank.length >= 3
+                        ? "text-2xl sm:text-3xl"
+                        : adventurerRank.rank.length === 2
+                        ? "text-3xl sm:text-4xl"
+                        : "text-3xl sm:text-4xl"
+                    }`}
+                  >
+                    {adventurerRank.rank}
+                  </span>
                 </div>
               </div>
-            ))}
+              <span
+                className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-lg bg-card border border-border shadow-xs flex items-center justify-center text-sm"
+                title={adventurerRank.titleTh}
+              >
+                {adventurerRank.emblem}
+              </span>
+            </div>
+
+            <div className="space-y-1.5 min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold tracking-wider uppercase bg-muted text-muted-foreground border border-border/70">
+                  <Shield className="w-3 h-3 text-primary" />
+                  GUILD LICENSE // {adventurerRank.titleEn}
+                </span>
+                <span
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${adventurerRank.badgeBg}`}
+                >
+                  {adventurerRank.emblem} Rank {adventurerRank.rank}
+                </span>
+              </div>
+
+              <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-foreground flex items-center gap-2">
+                <span>{adventurerRank.titleTh}</span>
+              </h2>
+
+              <p className="text-xs sm:text-sm text-muted-foreground italic">
+                &ldquo;{adventurerRank.flavorText}&rdquo;
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Total Power Progress to Next Rank */}
+          <div className="w-full lg:w-80 xl:w-96 shrink-0 rounded-xl border border-border/80 bg-muted/35 p-3.5 space-y-2">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+                พลังสะสมรวม (CP)
+              </span>
+              <span className="font-bold text-foreground font-mono">
+                {totalPoints.toLocaleString()}{" "}
+                <span className="text-[11px] font-normal text-muted-foreground">
+                  {nextAdventurerRank
+                    ? `/ ${nextAdventurerRank.minPoints.toLocaleString()} PTS`
+                    : "PTS (MAX)"}
+                </span>
+              </span>
+            </div>
+
+            <div className="w-full h-2.5 rounded-full bg-muted overflow-hidden p-[1px] border border-border/50">
+              <div
+                className={`h-full rounded-full bg-gradient-to-r ${adventurerRank.barGradient} transition-[width] duration-500`}
+                style={{ width: `${rankProgress}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[11px]">
+              <span className={`font-semibold ${adventurerRank.textColor}`}>
+                {nextAdventurerRank ? `ปลุกพลัง ${rankProgress}%` : "LIMIT BREAK 100% ⚡"}
+              </span>
+              <span className="text-muted-foreground">
+                {nextAdventurerRank && pointsToNextRank !== null ? (
+                  <>
+                    อีก <strong className="text-foreground">{pointsToNextRank.toLocaleString()}</strong> แต้ม →{" "}
+                    <span className="font-semibold text-foreground">
+                      Rank {nextAdventurerRank.rank}
+                    </span>
+                  </>
+                ) : (
+                  "ถึงจุดสูงสุดของกิลด์แล้ว! 🌌"
+                )}
+              </span>
+            </div>
           </div>
         </div>
-      </details>
+      </div>
+
+      {/* Collapsible Tables: Adventurer Rank & Skill Level Reference */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+        {/* Adventurer Rank Reference Table */}
+        <details className="group border border-border rounded-xl overflow-hidden self-start">
+          <summary className="flex items-center justify-between cursor-pointer p-3 bg-muted/30 hover:bg-muted/50 transition-colors list-none">
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+              <Crown className="w-3.5 h-3.5 text-amber-500" />
+              ทำเนียบ Rank นักผจญภัย — 8 ระดับ (F → SSS)
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground group-open:rotate-90 transition-transform" />
+          </summary>
+          <div className="p-3 bg-card">
+            <div className="grid grid-cols-2 gap-1.5">
+              {ADVENTURER_RANKS.map((r) => {
+                const isCurrent = r.rank === adventurerRank.rank;
+                return (
+                  <div
+                    key={r.rank}
+                    className={`flex items-center gap-2 p-2 rounded-lg border text-xs transition-colors ${
+                      isCurrent
+                        ? `${r.borderGlow} bg-muted/50 ring-1 ring-primary/30`
+                        : "border-border"
+                    }`}
+                  >
+                    <span
+                      className={`w-8 h-8 rounded-lg bg-gradient-to-br ${r.gradient} text-white font-black text-xs flex items-center justify-center shrink-0`}
+                    >
+                      {r.rank}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="font-semibold text-foreground truncate flex items-center gap-1">
+                        <span>{r.emblem}</span>
+                        <span className="truncate">{r.titleTh}</span>
+                        {isCurrent && (
+                          <span className="text-[9px] px-1 py-0.2 rounded bg-primary text-primary-foreground shrink-0">
+                            คุณ
+                          </span>
+                        )}
+                      </div>
+                      <div className="text-muted-foreground text-[11px]">
+                        {r.minPoints.toLocaleString()}
+                        {r.maxPoints === -1 ? "+" : `–${r.maxPoints.toLocaleString()}`} แต้ม
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </details>
+
+        {/* Level Reference Table */}
+        <details className="group border border-border rounded-xl overflow-hidden self-start">
+          <summary className="flex items-center justify-between cursor-pointer p-3 bg-muted/30 hover:bg-muted/50 transition-colors list-none">
+            <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+              <Trophy className="w-3.5 h-3.5 text-amber-500" />
+              ตารางระดับทักษะทั้งหมด — 10 Level
+            </div>
+            <ChevronRight className="w-4 h-4 text-muted-foreground group-open:rotate-90 transition-transform" />
+          </summary>
+          <div className="p-3 bg-card">
+            <div className="grid grid-cols-2 gap-1.5">
+              {QUALITY_LEVELS.map((lvl) => (
+                <div
+                  key={lvl.level}
+                  className="flex items-center gap-2 p-2 rounded-lg border border-border text-xs"
+                >
+                  <span className="text-base">{lvl.emoji}</span>
+                  <div className="min-w-0">
+                    <div className="font-semibold text-foreground truncate">
+                      Lv.{lvl.level} {lvl.name}
+                    </div>
+                    <div className="text-muted-foreground text-[11px]">
+                      {lvl.minPoints}
+                      {lvl.maxPoints === -1 ? "+" : `–${lvl.maxPoints}`} แต้ม
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </details>
+      </div>
 
       {/* Tabs & Action bar */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-border pb-3">

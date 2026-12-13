@@ -18,7 +18,7 @@ export function QualityPicker({
   qualities,
   value,
   onChange,
-  label = "คุณสมบัติที่ได้รับ",
+  label = "ทักษะที่ได้รับ",
   sublabel = "ติ๊กเพื่อรับแต้มเมื่อทำสำเร็จ",
   isLoading = false,
 }: QualityPickerProps) {

@@ -7,7 +7,7 @@ import { DailyMissionManager } from "@/components/DailyMissionManager";
 
 export const metadata: Metadata = {
   title: "ภารกิจรายวัน | ระบบจัดการ",
-  description: "จัดการเช็กลิสต์ภารกิจรายวันและคุณสมบัติที่ได้รับ",
+  description: "จัดการเช็กลิสต์ภารกิจรายวันและทักษะที่ได้รับ",
 };
 
 function DailyMissionsLoading() {

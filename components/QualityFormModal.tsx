@@ -76,7 +76,7 @@ export function QualityFormModal({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      setError("กรุณากรอกชื่อคุณสมบัติ");
+      setError("กรุณากรอกชื่อทักษะ");
       return;
     }
     setError("");
@@ -97,7 +97,7 @@ export function QualityFormModal({
             <div className="flex items-center gap-2">
               <Sparkles className="w-5 h-5 text-primary" />
               <h3 className="text-base sm:text-lg font-bold text-foreground">
-                {initialData ? "แก้ไขคุณสมบัติ" : "สร้างคุณสมบัติใหม่"}
+                {initialData ? "แก้ไขทักษะ" : "สร้างทักษะใหม่"}
               </h3>
             </div>
             <button
@@ -238,7 +238,7 @@ export function QualityFormModal({
                 disabled={loading}
                 className="px-5 py-2 text-sm font-semibold rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50"
               >
-                {loading ? "กำลังบันทึก..." : initialData ? "บันทึกการแก้ไข" : "สร้างคุณสมบัติ"}
+                {loading ? "กำลังบันทึก..." : initialData ? "บันทึกการแก้ไข" : "สร้างทักษะ"}
               </button>
             </div>
           </form>

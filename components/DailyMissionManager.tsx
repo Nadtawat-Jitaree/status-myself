@@ -339,11 +339,11 @@ export function DailyMissionManager({
           </div>
         </div>
 
-        {/* แต้มคุณสมบัติวันนี้ */}
+        {/* แต้มทักษะวันนี้ */}
         <div className="rounded-2xl border border-slate-200/70 bg-white/95 p-4 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-slate-500">
-              แต้มคุณสมบัติวันนี้
+              แต้มทักษะวันนี้
             </span>
             <Sparkles className="w-4 h-4 text-amber-500" />
           </div>
@@ -403,7 +403,7 @@ export function DailyMissionManager({
                 : "ไม่มีรายการในหมวดนี้"}
             </h3>
             <p className="text-xs text-slate-500 mt-1">
-              สร้างภารกิจประจำวันและผูกกับคุณสมบัติเพื่อสะสมแต้มพัฒนาตัวเองทุกวัน
+              สร้างภารกิจประจำวันและผูกกับทักษะเพื่อสะสมแต้มพัฒนาตัวเองทุกวัน
             </p>
           </div>
           {filter === "all" && (
@@ -549,7 +549,7 @@ export function DailyMissionManager({
                         ))
                       ) : (
                         <span className="text-[11px] text-slate-400">
-                          ไม่ได้ผูกคุณสมบัติเพิ่มเติม
+                          ไม่ได้ผูกทักษะเพิ่มเติม
                         </span>
                       )}
                     </div>

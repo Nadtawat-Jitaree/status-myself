@@ -328,27 +328,27 @@ export function DailyMissionFormModal({
             )}
           </div>
 
-          {/* คุณสมบัติที่ได้รับ */}
+          {/* ทักษะที่ได้รับ */}
           {activeQualities.length > 0 ? (
             <QualityPicker
               qualities={activeQualities}
               value={selectedQualities}
               onChange={setSelectedQualities}
-              label="คุณสมบัติที่ได้รับเมื่อทำเสร็จ"
-              sublabel="เลือกคุณสมบัติและระดับแต้ม"
+              label="ทักษะที่ได้รับเมื่อทำเสร็จ"
+              sublabel="เลือกทักษะและระดับแต้ม"
             />
           ) : (
             <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 p-4 text-center space-y-2">
               <Sparkles className="w-5 h-5 text-slate-400 mx-auto" />
               <p className="text-xs text-slate-500">
-                คุณยังไม่มีรายการคุณสมบัติ (ทักษะ) ในระบบ
+                คุณยังไม่มีรายการทักษะในระบบ
               </p>
               <Link
                 href="/system/qualities"
                 onClick={onClose}
                 className="inline-block text-xs font-semibold text-blue-600 hover:underline"
               >
-                ไปสร้างคุณสมบัติก่อน →
+                ไปสร้างทักษะก่อน →
               </Link>
             </div>
           )}

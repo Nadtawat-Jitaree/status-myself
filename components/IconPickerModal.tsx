@@ -62,7 +62,7 @@ export function IconPickerModal({
         <div className="flex items-center justify-between p-4 sm:p-5 border-b border-border">
           <div>
             <h3 className="text-base sm:text-lg font-bold text-foreground">
-              เลือกไอคอนคุณสมบัติ
+              เลือกไอคอนทักษะ
             </h3>
             <p className="text-xs text-muted-foreground mt-0.5">
               มีให้เลือกมากกว่า {AVAILABLE_ICONS.length} ไอคอน พร้อมหมวดหมู่และช่องค้นหา
