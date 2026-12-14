@@ -190,7 +190,7 @@ function ProjectCard({
     <Link href={`/system/projects/${project.id}`}>
       <div
         className={cn(
-          "group bg-card border rounded-2xl p-6 hover:border-primary/50 hover:shadow-md cursor-pointer h-full flex flex-col relative overflow-hidden transition-[border-color,box-shadow] duration-200",
+          "group relative flex h-full flex-col overflow-hidden rounded-2xl border bg-card p-4 transition-[border-color,box-shadow] duration-200 hover:border-primary/50 hover:shadow-md sm:p-6",
           isPinned
             ? "border-amber-400/70 dark:border-amber-500/50 ring-1 ring-amber-400/20"
             : "border-border/60"
@@ -238,7 +238,7 @@ function ProjectCard({
           <Pin className={cn("w-4 h-4", isPinned && "fill-amber-500")} />
         </button>
 
-        <div className={cn("flex items-start gap-4 mb-4", isPinned ? "pt-3" : "pt-1")}>
+        <div className={cn("mb-4 flex items-start gap-3 sm:gap-4", isPinned ? "pt-3" : "pt-1")}>
           <div
             className={cn(
               "p-3 rounded-xl shrink-0",
@@ -275,9 +275,9 @@ function ProjectCard({
             </p>
 
             {project.target_count && project.target_count > 0 && (
-              <div className="mt-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold border border-primary/20">
-                <Target className="w-3.5 h-3.5" />
-                <span>
+              <div className="mt-2.5 inline-flex max-w-full items-start gap-1.5 rounded-lg border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
+                <Target className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                <span className="min-w-0 break-words">
                   เป้าหมาย: {done} / {project.target_count}{" "}
                   {project.target_label || "งาน"}
                 </span>
@@ -316,7 +316,7 @@ function ProjectCard({
             />
           </div>
 
-          <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
             <span className="flex items-center gap-1">
               <Calendar className="w-3 h-3" />
               {new Date(project.created_at).toLocaleDateString("th-TH")}
@@ -445,10 +445,10 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
   return (
     <div className="space-y-6">
       {/* ─── Search & Filter Bar ─── */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+      <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         {/* Search Form */}
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 max-w-md flex gap-2">
-          <div className="relative flex-1">
+        <form onSubmit={handleSearchSubmit} className="relative flex w-full min-w-0 gap-2 sm:max-w-md sm:flex-1">
+          <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
               type="text"
@@ -482,14 +482,14 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
         </form>
 
         {/* Status Filter Tabs */}
-        <div className="flex items-center p-1 bg-muted/50 rounded-xl border border-border/60 text-xs font-medium self-start sm:self-auto gap-0.5">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-xl border border-border/60 bg-muted/50 p-1 text-xs font-medium sm:flex sm:w-auto sm:gap-0.5">
           {statusTabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => handleFilterStatus(tab.id)}
               disabled={isPending}
               className={cn(
-                "px-3 py-1.5 rounded-md transition-colors duration-150 flex items-center gap-1.5 whitespace-nowrap",
+                "flex items-center justify-center gap-1.5 whitespace-nowrap rounded-md px-2 py-1.5 transition-colors duration-150 sm:px-3",
                 filterStatus === tab.id
                   ? "bg-background text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
@@ -521,7 +521,7 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
 
       {/* ─── Projects Grid ─── */}
       {projects.length === 0 ? (
-        <div className="text-center py-16 border-2 border-dashed rounded-2xl bg-card/40">
+        <div className="rounded-2xl border-2 border-dashed bg-card/40 px-4 py-12 text-center sm:py-16">
           <Layers className="w-10 h-10 mx-auto text-muted-foreground/60 mb-3" />
           <p className="font-semibold text-foreground">ไม่พบโปรเจกต์ที่ตรงกับเงื่อนไข</p>
           <p className="text-xs text-muted-foreground mt-1">
@@ -531,7 +531,7 @@ export default function ProjectListClient({ initialData }: { initialData: Projec
       ) : (
         <div
           className={cn(
-            "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 transition-opacity duration-200",
+            "grid grid-cols-1 gap-4 transition-opacity duration-200 sm:gap-5 md:grid-cols-2 lg:grid-cols-3 lg:gap-6",
             isPending && "opacity-50"
           )}
         >
