@@ -274,14 +274,19 @@ export default function CalendarClient() {
   if (!mounted) {
     return (
       <div className="space-y-6 pb-12 animate-pulse">
-        <div className="h-14 w-64 bg-muted/60 rounded-2xl" />
-        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
+        <div className="h-14 w-48 rounded-2xl bg-muted/60 sm:w-64" />
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 sm:gap-4">
           {[1, 2, 3, 4].map((i) => (
             <div key={i} className="h-24 bg-muted/50 rounded-2xl" />
           ))}
         </div>
         <div className="h-20 bg-muted/50 rounded-2xl" />
-        <div className="h-[450px] bg-muted/40 rounded-3xl" />
+        <div className="space-y-2 md:hidden">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-20 animate-pulse rounded-2xl bg-muted/40" />
+          ))}
+        </div>
+        <div className="hidden h-[450px] rounded-3xl bg-muted/40 md:block" />
       </div>
     )
   }
@@ -291,15 +296,15 @@ export default function CalendarClient() {
       {/* Page Title & Month Navigator */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
         <div>
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <CalendarIcon className="h-5 w-5" />
             </div>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-black tracking-tight text-foreground">
+            <div className="min-w-0">
+              <h1 className="text-lg font-black leading-tight tracking-tight text-foreground sm:text-2xl">
                 ปฏิทิน & บันทึกรายวัน
               </h1>
-              <p className="text-xs text-muted-foreground">
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 บันทึกสิ่งที่ทำไปแล้ว สิ่งที่ต้องทำ และโน้ตสรุปประจำวัน
               </p>
             </div>
@@ -364,7 +369,7 @@ export default function CalendarClient() {
 
       {/* Calendar Grid Container */}
       <div
-        className="relative rounded-2xl sm:rounded-3xl border bg-card p-2 sm:p-5 shadow-sm"
+        className="relative rounded-2xl border bg-card p-2 shadow-sm sm:rounded-3xl sm:p-5"
         aria-busy={loading}
       >
         {loading && (
@@ -381,11 +386,11 @@ export default function CalendarClient() {
         )}
 
         {/* Days of Week Header */}
-        <div className="grid grid-cols-7 gap-1 sm:gap-2 mb-1.5 sm:mb-2">
+        <div className="mb-1.5 hidden grid-cols-7 gap-1 md:grid md:mb-2 md:gap-2">
           {DAY_NAMES.map((name, idx) => (
             <div
               key={name}
-              className={`text-center py-1.5 sm:py-2 text-[11px] sm:text-xs font-bold uppercase tracking-wider ${
+              className={`py-1.5 text-center text-[10px] font-bold uppercase sm:py-2 sm:text-xs ${
                 idx === 0
                   ? 'text-red-500'
                   : idx === 6
@@ -399,7 +404,10 @@ export default function CalendarClient() {
         </div>
 
         {/* 42 Calendar Cells */}
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
+        <p className="mb-2 px-1 text-xs font-semibold text-muted-foreground md:hidden">
+          กำหนดการเดือนนี้ · แตะวันที่เพื่อดูรายละเอียด
+        </p>
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-7 md:gap-2">
           {calendarDays.map((cell) => {
             const dayItems = logItems[cell.dateStr] || []
             const dayLog = dailyLogs[cell.dateStr]
@@ -426,12 +434,149 @@ export default function CalendarClient() {
             const doneProjectTasksCount = dayProjectTasks.filter(
               (t) => t.status === 'done'
             ).length
+            const additionalItemsCount = dayNotes.length + dayProjectTasks.length
+            const mobileSummary = [
+              totalTasks > 0 ? `${totalTasks} ภารกิจ` : null,
+              additionalItemsCount > 0 ? `${additionalItemsCount} รายการเพิ่มเติม` : null,
+              hasNote ? 'มีบันทึกสรุป' : null,
+            ]
+              .filter(Boolean)
+              .join(' · ') || 'ยังไม่มีรายการ'
 
             return (
+              <React.Fragment key={cell.dateStr}>
+                {cell.isCurrentMonth && (
+                  <div
+                    onClick={() => handleCellClick(cell.dateStr)}
+                    className={`flex min-w-0 flex-col gap-2 rounded-2xl border p-3 shadow-sm transition-colors md:hidden ${
+                      cell.isToday
+                        ? 'border-primary/50 bg-primary/[0.03] ring-2 ring-primary'
+                        : 'border-border/60 bg-card'
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <span
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-bold ${
+                          cell.isToday
+                            ? 'bg-primary text-primary-foreground shadow-sm'
+                            : 'bg-muted text-foreground'
+                        }`}
+                      >
+                        {cell.dayNum}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="text-sm font-semibold text-foreground">
+                            {new Date(`${cell.dateStr}T00:00:00`).toLocaleDateString(
+                              'th-TH',
+                              { weekday: 'long' }
+                            )}
+                          </span>
+                          {cell.isToday && (
+                            <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+                              วันนี้
+                            </span>
+                          )}
+                        </div>
+                        <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                          {mobileSummary}
+                        </p>
+                      </div>
+                      {moodInfo && (
+                        <moodInfo.icon className={`h-4 w-4 shrink-0 ${moodInfo.color}`} />
+                      )}
+                    </div>
+
+                    {dayItems.length > 0 && (
+                      <div className="space-y-1">
+                        {dayItems.slice(0, 2).map((item) => {
+                          const isDone = item.status === 'completed'
+                          const catStyle = getCategoryStyle(item.category)
+                          return (
+                            <div
+                              key={item.id}
+                              className="flex min-w-0 items-center gap-2 rounded-lg bg-muted/40 px-2.5 py-1.5 text-xs"
+                            >
+                              <span
+                                className={`h-2 w-2 shrink-0 rounded-full ${
+                                  isDone ? 'bg-emerald-500' : catStyle.dot
+                                }`}
+                              />
+                              <span
+                                className={`min-w-0 flex-1 truncate ${
+                                  isDone ? 'text-muted-foreground line-through' : 'text-foreground'
+                                }`}
+                              >
+                                {item.title}
+                              </span>
+                            </div>
+                          )
+                        })}
+                        {dayItems.length > 2 && (
+                          <p className="pl-1 text-[11px] font-medium text-muted-foreground">
+                            +{dayItems.length - 2} ภารกิจเพิ่มเติม
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {(normalNotesCount > 0 ||
+                      schoolNotesCount > 0 ||
+                      pendingProjectTasksCount > 0 ||
+                      doneProjectTasksCount > 0) && (
+                      <div className="flex flex-wrap gap-1.5 border-t border-border/50 pt-2">
+                        {normalNotesCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenNoteModal(e, cell.dateStr, 'normal')}
+                            aria-label={`Note ทั่วไป ${normalNotesCount} รายการ`}
+                            className="inline-flex items-center gap-1 rounded-full border border-blue-200/80 bg-blue-50 px-2 py-1 text-[11px] font-semibold text-blue-700 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-300"
+                          >
+                            <FileText className="h-3 w-3" />
+                            Note {normalNotesCount}
+                          </button>
+                        )}
+                        {schoolNotesCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenNoteModal(e, cell.dateStr, 'school')}
+                            aria-label={`Note เรียน ${schoolNotesCount} รายการ`}
+                            className="inline-flex items-center gap-1 rounded-full border border-purple-200/80 bg-purple-50 px-2 py-1 text-[11px] font-semibold text-purple-700 dark:border-purple-800/60 dark:bg-purple-950/40 dark:text-purple-300"
+                          >
+                            <GraduationCap className="h-3 w-3" />
+                            เรียน {schoolNotesCount}
+                          </button>
+                        )}
+                        {pendingProjectTasksCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenTaskModal(e, cell.dateStr, 'pending')}
+                            aria-label={`งานโปรเจกต์ค้าง ${pendingProjectTasksCount} รายการ`}
+                            className="inline-flex items-center gap-1 rounded-full border border-amber-200/80 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300"
+                          >
+                            <Clock className="h-3 w-3" />
+                            ค้าง {pendingProjectTasksCount}
+                          </button>
+                        )}
+                        {doneProjectTasksCount > 0 && (
+                          <button
+                            type="button"
+                            onClick={(e) => handleOpenTaskModal(e, cell.dateStr, 'done')}
+                            aria-label={`งานโปรเจกต์เสร็จสิ้น ${doneProjectTasksCount} รายการ`}
+                            className="inline-flex items-center gap-1 rounded-full border border-emerald-200/80 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300"
+                          >
+                            <CheckCircle2 className="h-3 w-3" />
+                            เสร็จ {doneProjectTasksCount}
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+
               <div
-                key={cell.dateStr}
                 onClick={() => handleCellClick(cell.dateStr)}
-                className={`group relative flex flex-col justify-between min-h-[72px] sm:min-h-[115px] md:min-h-[130px] rounded-xl sm:rounded-2xl border p-1 sm:p-2 md:p-2.5 cursor-pointer transition-colors ${
+                className={`group relative hidden min-w-0 flex-col justify-between min-h-[130px] rounded-2xl border p-2.5 cursor-pointer transition-colors md:flex ${
                   cell.isCurrentMonth
                     ? 'bg-card hover:border-primary/50 hover:shadow-md'
                     : 'bg-muted/20 opacity-40 hover:opacity-80'
@@ -445,7 +590,7 @@ export default function CalendarClient() {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1">
                     <span
-                      className={`flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full text-[11px] sm:text-xs font-bold ${
+                      className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold ${
                         cell.isToday
                           ? 'bg-primary text-primary-foreground shadow-sm'
                           : cell.isCurrentMonth
@@ -458,21 +603,21 @@ export default function CalendarClient() {
 
                     {/* Today label if screen is wide enough */}
                     {cell.isToday && (
-                      <span className="hidden md:inline-block text-[9px] font-bold text-primary">
+                      <span className="inline-block text-[9px] font-bold text-primary">
                         วันนี้
                       </span>
                     )}
                   </div>
 
                   {/* Mood & Note Indicators */}
-                  <div className="flex items-center gap-1">
+                  <div className="flex items-center gap-0.5 sm:gap-1">
                     {moodInfo && (
-                      <moodInfo.icon className={`h-3 w-3 sm:h-4 sm:w-4 ${moodInfo.color}`} />
+                      <moodInfo.icon className={`h-2.5 w-2.5 sm:h-4 sm:w-4 ${moodInfo.color}`} />
                     )}
                     {hasNote && (
                       <span
                         title="มีบันทึกสรุปประจำวัน"
-                        className="flex h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-amber-400 ring-2 ring-background"
+                        className="flex h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full bg-amber-400 ring-1 sm:ring-2 ring-background"
                       />
                     )}
                   </div>
@@ -480,29 +625,7 @@ export default function CalendarClient() {
 
                 {/* Middle: Items preview */}
                 {/* 1. Mobile Compact Dots (screens < 640px) */}
-                <div className="sm:hidden flex flex-wrap items-center gap-1 my-1 px-0.5 min-h-[14px]">
-                  {dayItems.slice(0, 2).map((item) => {
-                    const isDone = item.status === 'completed'
-                    const catStyle = getCategoryStyle(item.category)
-                    return (
-                      <span
-                        key={item.id}
-                        className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                          isDone ? 'bg-emerald-500' : catStyle.dot
-                        }`}
-                        title={item.title}
-                      />
-                    )
-                  })}
-                  {dayItems.length > 2 && (
-                    <span className="text-[9px] font-bold text-muted-foreground/80 leading-none">
-                      +{dayItems.length - 2}
-                    </span>
-                  )}
-                </div>
-
-                {/* 2. Desktop/Tablet Item Bars (screens >= 640px) */}
-                <div className="hidden sm:block flex-1 my-1 space-y-1 overflow-hidden">
+                <div className="my-1 flex-1 space-y-1 overflow-hidden">
                   {dayItems.slice(0, 2).map((item) => {
                     const isDone = item.status === 'completed'
                     const catStyle = getCategoryStyle(item.category)
@@ -533,17 +656,18 @@ export default function CalendarClient() {
                   schoolNotesCount > 0 ||
                   pendingProjectTasksCount > 0 ||
                   doneProjectTasksCount > 0) && (
-                  <div className="flex flex-wrap items-center gap-1 my-0.5">
+                  <div className="my-0.5 grid grid-cols-2 justify-items-center gap-1 py-0.5 sm:flex sm:flex-wrap sm:items-center sm:justify-start sm:py-0">
                     {/* Normal Notes Badge */}
                     {normalNotesCount > 0 && (
                       <button
                         type="button"
                         onClick={(e) => handleOpenNoteModal(e, cell.dateStr, 'normal')}
-                        className="group/btn inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/80 hover:bg-blue-100 transition-colors shadow-xs"
+                        aria-label={`Note ทั่วไป ${normalNotesCount} รายการ`}
+                        className="group/btn inline-flex h-4 w-full max-w-4 items-center justify-center rounded-full border border-blue-200/80 bg-blue-50 p-0 text-[8px] font-bold text-blue-700 shadow-xs transition-colors hover:bg-blue-100 sm:h-auto sm:w-auto sm:max-w-none sm:gap-1 sm:rounded-md sm:px-1.5 sm:py-0.5 sm:text-[10px]"
                         title={`Note ทั่วไป ${normalNotesCount} รายการ (คลิกเพื่อดู)`}
                       >
-                        <FileText className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-blue-600" />
-                        <span>{normalNotesCount}</span>
+                        <FileText className="h-2.5 w-2.5 shrink-0 text-blue-600 sm:h-3 sm:w-3" />
+                        <span className="hidden sm:inline">{normalNotesCount}</span>
                       </button>
                     )}
 
@@ -552,11 +676,12 @@ export default function CalendarClient() {
                       <button
                         type="button"
                         onClick={(e) => handleOpenNoteModal(e, cell.dateStr, 'school')}
-                        className="group/btn inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200/80 hover:bg-purple-100 transition-colors shadow-xs"
+                        aria-label={`Note เรียน ${schoolNotesCount} รายการ`}
+                        className="group/btn inline-flex h-4 w-full max-w-4 items-center justify-center rounded-full border border-purple-200/80 bg-purple-50 p-0 text-[8px] font-bold text-purple-700 shadow-xs transition-colors hover:bg-purple-100 sm:h-auto sm:w-auto sm:max-w-none sm:gap-1 sm:rounded-md sm:px-1.5 sm:py-0.5 sm:text-[10px]"
                         title={`Note เรียน ${schoolNotesCount} รายการ (คลิกเพื่อดู)`}
                       >
-                        <GraduationCap className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-purple-600" />
-                        <span>{schoolNotesCount}</span>
+                        <GraduationCap className="h-2.5 w-2.5 shrink-0 text-purple-600 sm:h-3 sm:w-3" />
+                        <span className="hidden sm:inline">{schoolNotesCount}</span>
                       </button>
                     )}
 
@@ -565,11 +690,12 @@ export default function CalendarClient() {
                       <button
                         type="button"
                         onClick={(e) => handleOpenTaskModal(e, cell.dateStr, 'pending')}
-                        className="group/btn inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800/60 transition-colors shadow-xs"
+                        aria-label={`งานโปรเจกต์ค้าง ${pendingProjectTasksCount} รายการ`}
+                        className="group/btn inline-flex h-4 w-full max-w-4 items-center justify-center rounded-full border border-amber-200/80 bg-amber-50 p-0 text-[8px] font-bold text-amber-700 shadow-xs transition-colors hover:bg-amber-100 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300 sm:h-auto sm:w-auto sm:max-w-none sm:gap-1 sm:rounded-md sm:px-1.5 sm:py-0.5 sm:text-[10px]"
                         title={`งานโปรเจกต์ค้าง ${pendingProjectTasksCount} รายการ (คลิกเพื่อดู)`}
                       >
-                        <Clock className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-amber-600 dark:text-amber-400" />
-                        <span>{pendingProjectTasksCount}</span>
+                        <Clock className="h-2.5 w-2.5 shrink-0 text-amber-600 dark:text-amber-400 sm:h-3 sm:w-3" />
+                        <span className="hidden sm:inline">{pendingProjectTasksCount}</span>
                       </button>
                     )}
 
@@ -578,11 +704,12 @@ export default function CalendarClient() {
                       <button
                         type="button"
                         onClick={(e) => handleOpenTaskModal(e, cell.dateStr, 'done')}
-                        className="group/btn inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[9px] sm:text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200/80 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800/60 transition-colors shadow-xs"
+                        aria-label={`งานโปรเจกต์เสร็จสิ้น ${doneProjectTasksCount} รายการ`}
+                        className="group/btn inline-flex h-4 w-full max-w-4 items-center justify-center rounded-full border border-emerald-200/80 bg-emerald-50 p-0 text-[8px] font-bold text-emerald-700 shadow-xs transition-colors hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 sm:h-auto sm:w-auto sm:max-w-none sm:gap-1 sm:rounded-md sm:px-1.5 sm:py-0.5 sm:text-[10px]"
                         title={`งานโปรเจกต์เสร็จสิ้น ${doneProjectTasksCount} รายการ (คลิกเพื่อดู)`}
                       >
-                        <CheckCircle2 className="h-2.5 w-2.5 sm:h-3 sm:w-3 text-emerald-600 dark:text-emerald-400" />
-                        <span>{doneProjectTasksCount}</span>
+                        <CheckCircle2 className="h-2.5 w-2.5 shrink-0 text-emerald-600 dark:text-emerald-400 sm:h-3 sm:w-3" />
+                        <span className="hidden sm:inline">{doneProjectTasksCount}</span>
                       </button>
                     )}
                   </div>
@@ -601,11 +728,12 @@ export default function CalendarClient() {
                     </span>
                   )}
 
-                  <span className="hidden sm:inline-block opacity-0 group-hover:opacity-100 text-primary p-0.5 rounded hover:bg-primary/10">
+                  <span className="inline-block opacity-0 group-hover:opacity-100 text-primary p-0.5 rounded hover:bg-primary/10">
                     <Plus className="h-3.5 w-3.5" />
                   </span>
                 </div>
               </div>
+              </React.Fragment>
             )
           })}
         </div>
