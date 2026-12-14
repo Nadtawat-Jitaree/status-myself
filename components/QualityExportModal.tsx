@@ -83,7 +83,7 @@ export function QualityExportModal({
 
   if (!isOpen || !mounted) return null;
 
-  // กรองคุณสมบัติที่ถูกเลือก
+  // กรองทักษะที่ถูกเลือก
   const displayedQualities = qualities.filter((q) => selectedIds.includes(q.id));
   const totalPoints = displayedQualities.reduce((acc, q) => acc + (q.points || 0), 0);
 
@@ -98,7 +98,7 @@ export function QualityExportModal({
       if (selectedIds.length === 1) {
         Swal.fire({
           icon: "info",
-          title: "ต้องเลือกอย่างน้อย 1 คุณสมบัติ",
+          title: "ต้องเลือกอย่างน้อย 1 ทักษะ",
           timer: 1500,
           showConfirmButton: false,
         });
@@ -177,7 +177,7 @@ export function QualityExportModal({
             await navigator.share({
               files: [file],
               title: "My Skill Matrix",
-              text: "ภาพสรุปทักษะ & คุณสมบัติของฉัน",
+              text: "ภาพสรุปทักษะ & ทักษะของฉัน",
             });
             shared = true;
           }
@@ -229,7 +229,7 @@ export function QualityExportModal({
             </div>
             <div>
               <h3 className="text-base sm:text-lg font-bold text-foreground">
-                ส่งออกรูปภาพทักษะ & คุณสมบัติ
+                ส่งออกรูปภาพทักษะ & ทักษะ
               </h3>
               <p className="text-xs text-muted-foreground">
                 บันทึกรูปภาพความละเอียดสูง สัดส่วน 16:9 หรือ 9:16 แบบเต็มแผ่น

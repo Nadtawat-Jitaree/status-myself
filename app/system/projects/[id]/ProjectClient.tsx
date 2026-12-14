@@ -537,7 +537,7 @@ export default function ProjectClient({
         return {
           quality_id: sq.quality_id,
           level: sq.level,
-          name: qInfo?.name || "คุณสมบัติ",
+          name: qInfo?.name || "ทักษะ",
           icon: qInfo?.icon || "Star",
           color: qInfo?.color || "#6366f1",
         };
@@ -1474,12 +1474,12 @@ export default function ProjectClient({
                   }`}
                   title={
                     showAdvancedOptions
-                      ? "ซ่อนคุณสมบัติและบันทึก"
-                      : "เปิดกำหนดคุณสมบัติและบันทึก"
+                      ? "ซ่อนทักษะและบันทึก"
+                      : "เปิดกำหนดทักษะและบันทึก"
                   }
                 >
                   <Sparkles className="w-3.5 h-3.5" />
-                  <span>คุณสมบัติ & โน้ต</span>
+                  <span>ทักษะ & โน้ต</span>
                   {newTaskQualities.length > 0 && (
                     <span className="px-1.5 py-0.5 rounded-full bg-primary text-primary-foreground text-[10px] font-bold leading-none">
                       +{newTaskQualities.length}
@@ -1536,7 +1536,7 @@ export default function ProjectClient({
                       qualities={availableQualities}
                       value={newTaskQualities}
                       onChange={setNewTaskQualities}
-                      label="คุณสมบัติที่จะได้รับจากงานนี้"
+                      label="ทักษะที่จะได้รับจากงานนี้"
                       sublabel="ติ๊กเพื่อรับแต้มเมื่อทำสถานะสำเร็จ"
                       isLoading={isSyncingNewTask}
                     />
@@ -1890,7 +1890,7 @@ export default function ProjectClient({
                                       disabled={isStatusUpdating || isSyncingNewTask}
                                       onClick={() => openTaskDetail(task)}
                                       className="flex h-9 flex-1 items-center justify-center gap-1.5 rounded-md border border-primary/25 bg-primary/5 px-3 text-xs font-semibold text-primary hover:bg-primary/10 hover:border-primary/40 transition-colors shadow-2xs lg:flex-none disabled:opacity-50"
-                                      title="แก้ไขรายละเอียดและคุณสมบัติงาน"
+                                      title="แก้ไขรายละเอียดและทักษะงาน"
                                     >
                                       <Pencil className="h-3.5 w-3.5 shrink-0" />
                                       <span>แก้ไข</span>
@@ -1979,7 +1979,7 @@ export default function ProjectClient({
                       รายละเอียดงาน (Task Details)
                     </h3>
                     <p className="text-xs text-muted-foreground">
-                      ดูและแก้ไขข้อมูลรายละเอียดขั้นตอนงาน และคุณสมบัติ
+                      ดูและแก้ไขข้อมูลรายละเอียดขั้นตอนงาน และทักษะ
                     </p>
                   </div>
                 </div>
@@ -2118,7 +2118,7 @@ export default function ProjectClient({
                         qualities={availableQualities}
                         value={selectedQualities}
                         onChange={setSelectedQualities}
-                        label="คุณสมบัติที่จะได้รับจากงานนี้"
+                        label="ทักษะที่จะได้รับจากงานนี้"
                         sublabel="ติ๊กเพื่อรับแต้มเมื่อทำสถานะสำเร็จ"
                       />
                     </div>

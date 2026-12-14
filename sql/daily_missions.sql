@@ -28,7 +28,7 @@ ALTER TABLE public.daily_missions
 CREATE INDEX IF NOT EXISTS idx_daily_missions_user_active
   ON public.daily_missions(user_id, is_active, order_index);
 
--- 2. ตารางเชื่อมภารกิจรายวัน <-> คุณสมบัติ (1 | 3 | 5)
+-- 2. ตารางเชื่อมภารกิจรายวัน <-> ทักษะ (1 | 3 | 5)
 CREATE TABLE IF NOT EXISTS public.daily_mission_qualities (
   id uuid NOT NULL DEFAULT gen_random_uuid(),
   mission_id uuid NOT NULL REFERENCES public.daily_missions(id) ON DELETE CASCADE,

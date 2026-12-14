@@ -290,7 +290,7 @@ export async function toggleTaskStatus(taskId: string, currentStatus: string, pr
 
   if (error) throw error
 
-  // จัดการแต้มคุณสมบัติตามสถานะใหม่
+  // จัดการแต้มทักษะตามสถานะใหม่
   if (newStatus === 'done') {
     await awardTaskQualities(taskId, projectId)
   } else {
@@ -412,7 +412,7 @@ export async function updateTaskStatus(taskId: string, newStatus: string, projec
 
   if (error) throw error
 
-  // จัดการแต้มคุณสมบัติตามสถานะใหม่
+  // จัดการแต้มทักษะตามสถานะใหม่
   if (newStatus === 'done') {
     await awardTaskQualities(taskId, projectId)
   } else {
@@ -548,7 +548,7 @@ export async function updateTaskDetails(
     if (error) throw error
   }
 
-  // หากมีการส่ง selectedQualities มา ให้ซิงค์ข้อมูลคุณสมบัติ
+  // หากมีการส่ง selectedQualities มา ให้ซิงค์ข้อมูลทักษะ
   if (payload.selectedQualities !== undefined) {
     await syncTaskQualities(taskId, payload.selectedQualities, projectId)
   }

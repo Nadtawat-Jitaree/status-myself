@@ -44,7 +44,7 @@ export interface SelectedQualityInput {
 }
 
 /**
- * ดึงรายการคุณสมบัติทั้งหมดของผู้ใช้ปัจจุบัน
+ * ดึงรายการทักษะทั้งหมดของผู้ใช้ปัจจุบัน
  */
 export async function getQualities(): Promise<Quality[]> {
   const supabase = await createClient();
@@ -68,7 +68,7 @@ export async function getQualities(): Promise<Quality[]> {
 }
 
 /**
- * สร้างคุณสมบัติใหม่
+ * สร้างทักษะใหม่
  */
 export async function createQuality(payload: {
   name: string;
@@ -109,7 +109,7 @@ export async function createQuality(payload: {
 }
 
 /**
- * แก้ไขข้อมูลคุณสมบัติ
+ * แก้ไขข้อมูลทักษะ
  */
 export async function updateQuality(
   id: string,
@@ -155,7 +155,7 @@ export async function updateQuality(
 }
 
 /**
- * ลบคุณสมบัติ
+ * ลบทักษะ
  */
 export async function deleteQuality(id: string) {
   const supabase = await createClient();
@@ -205,7 +205,7 @@ export async function getQualityTransactions(limit = 100): Promise<QualityTransa
 }
 
 /**
- * ดึงข้อมูลคุณสมบัติที่เชื่อมโยงกับ Note ใบหนึ่ง
+ * ดึงข้อมูลทักษะที่เชื่อมโยงกับ Note ใบหนึ่ง
  */
 export async function getNoteQualities(noteId: string) {
   const supabase = await createClient();
@@ -229,7 +229,7 @@ export async function getNoteQualities(noteId: string) {
 }
 
 /**
- * ซิงค์คุณสมบัติและบันทึก transactions สำหรับ Note หนึ่งใบ
+ * ซิงค์ทักษะและบันทึก transactions สำหรับ Note หนึ่งใบ
  */
 export async function syncNoteQualities(
   noteId: string,
@@ -262,7 +262,7 @@ export async function syncNoteQualities(
     return { success: true };
   }
 
-  // ดึงรายละเอียดของคุณสมบัติเพื่อทำ snapshot ลง transaction
+  // ดึงรายละเอียดของทักษะเพื่อทำ snapshot ลง transaction
   const qualityIds = selectedQualities.map((q) => q.quality_id);
   const { data: qualitiesData } = await supabase
     .from("qualities")
@@ -294,7 +294,7 @@ export async function syncNoteQualities(
       quality_id: item.quality_id,
       note_id: noteId,
       note_title: noteTitle,
-      quality_name: qInfo?.name || "คุณสมบัติ",
+      quality_name: qInfo?.name || "ทักษะ",
       quality_icon: qInfo?.icon || "Star",
       points_delta: item.level,
       level_label: levelLabelMap[item.level] || `+${item.level}`,
@@ -323,7 +323,7 @@ export async function syncNoteQualities(
 }
 
 /**
- * ดึงข้อมูลคุณสมบัติที่เชื่อมโยงกับ Task หนึ่งงาน
+ * ดึงข้อมูลทักษะที่เชื่อมโยงกับ Task หนึ่งงาน
  */
 export async function getTaskQualities(taskId: string) {
   const supabase = await createClient();
@@ -351,7 +351,7 @@ export async function getTaskQualities(taskId: string) {
 }
 
 /**
- * บันทึกและซิงค์คุณสมบัติสำหรับ Task หนึ่งงาน
+ * บันทึกและซิงค์ทักษะสำหรับ Task หนึ่งงาน
  * หากสถานะของงานเป็น 'done' อยู่แล้ว จะปรับปรุง transactions และแต้มตามไปด้วย
  */
 export async function syncTaskQualities(
@@ -382,7 +382,7 @@ export async function syncTaskQualities(
     .eq("task_id", taskId)
     .eq("user_id", user.id);
 
-  // 2. ถ้ามีคุณสมบัติที่เลือก ให้ Insert ลง task_qualities
+  // 2. ถ้ามีทักษะที่เลือก ให้ Insert ลง task_qualities
   if (selectedQualities && selectedQualities.length > 0) {
     const taskQualitiesInsert = selectedQualities.map((item) => ({
       task_id: taskId,
@@ -409,7 +409,7 @@ export async function syncTaskQualities(
       .eq("task_id", taskId)
       .eq("user_id", user.id);
 
-    // ถ้ามีคุณสมบัติใหม่ ให้เพิ่ม Transaction ใหม่ (Trigger จะบวกแต้มใหม่)
+    // ถ้ามีทักษะใหม่ ให้เพิ่ม Transaction ใหม่ (Trigger จะบวกแต้มใหม่)
     if (selectedQualities && selectedQualities.length > 0) {
       const qualityIds = selectedQualities.map((q) => q.quality_id);
       const { data: qualitiesData } = await supabase
@@ -436,7 +436,7 @@ export async function syncTaskQualities(
           project_id: finalProjectId,
           task_title: task?.title || "งานในโปรเจกต์",
           project_name: projectName,
-          quality_name: qInfo?.name || "คุณสมบัติ",
+          quality_name: qInfo?.name || "ทักษะ",
           quality_icon: qInfo?.icon || "Star",
           points_delta: item.level,
           level_label: levelLabelMap[item.level] || `+${item.level}`,
@@ -463,7 +463,7 @@ export async function syncTaskQualities(
 }
 
 /**
- * เพิ่มแต้มคุณสมบัติเมื่อ Task มีสถานะเป็น 'done' (สำเร็จ)
+ * เพิ่มแต้มทักษะเมื่อ Task มีสถานะเป็น 'done' (สำเร็จ)
  */
 export async function awardTaskQualities(taskId: string, projectId: string) {
   const supabase = await createClient();
@@ -483,7 +483,7 @@ export async function awardTaskQualities(taskId: string, projectId: string) {
     return { success: true, message: "Already awarded" };
   }
 
-  // ดึงคุณสมบัติที่ผูกไว้กับ Task
+  // ดึงทักษะที่ผูกไว้กับ Task
   const { data: taskQualities } = await supabase
     .from("task_qualities")
     .select("quality_id, level")
@@ -531,7 +531,7 @@ export async function awardTaskQualities(taskId: string, projectId: string) {
       project_id: projectId,
       task_title: taskData?.title || "งานในโปรเจกต์",
       project_name: projectData?.name || "โปรเจกต์",
-      quality_name: qInfo?.name || "คุณสมบัติ",
+      quality_name: qInfo?.name || "ทักษะ",
       quality_icon: qInfo?.icon || "Star",
       points_delta: item.level,
       level_label: levelLabelMap[item.level] || `+${item.level}`,
@@ -554,7 +554,7 @@ export async function awardTaskQualities(taskId: string, projectId: string) {
 }
 
 /**
- * ยกเลิกแต้มคุณสมบัติเมื่อ Task ถูกเปลี่ยนสถานะออกจาก 'done' (กลับไป todo หรือ in_progress)
+ * ยกเลิกแต้มทักษะเมื่อ Task ถูกเปลี่ยนสถานะออกจาก 'done' (กลับไป todo หรือ in_progress)
  */
 export async function revokeTaskQualities(taskId: string) {
   const supabase = await createClient();

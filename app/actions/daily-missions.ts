@@ -175,7 +175,7 @@ async function fetchMissionsWithDetails(
     list.push({
       quality_id: row.quality_id,
       level: row.level as 1 | 3 | 5,
-      quality_name: qObj.name || "คุณสมบัติ",
+      quality_name: qObj.name || "ทักษะ",
       quality_icon: qObj.icon || "Star",
       quality_color: qObj.color || "#6366f1",
     });
@@ -255,7 +255,7 @@ export async function getAllDailyMissions(): Promise<{
 }
 
 /**
- * สร้างภารกิจรายวันใหม่พร้อมผูกคุณสมบัติ
+ * สร้างภารกิจรายวันใหม่พร้อมผูกทักษะ
  */
 export async function createDailyMission(payload: {
   title: string;
@@ -347,7 +347,7 @@ export async function createDailyMission(payload: {
 }
 
 /**
- * แก้ไขภารกิจรายวันและคุณสมบัติที่ได้รับ
+ * แก้ไขภารกิจรายวันและทักษะที่ได้รับ
  */
 export async function updateDailyMission(
   id: string,
@@ -393,7 +393,7 @@ export async function updateDailyMission(
     throw new Error(updateError.message);
   }
 
-  // ซิงค์คุณสมบัติใหม่แทนของเดิม
+  // ซิงค์ทักษะใหม่แทนของเดิม
   const { error: delError } = await supabase
     .from("daily_mission_qualities")
     .delete()
@@ -471,7 +471,7 @@ export async function deleteDailyMission(id: string): Promise<{ success: boolean
 }
 
 /**
- * ติ๊กทำภารกิจรายวันเสร็จ / ยกเลิกการทำเสร็จ (Idempotent + Sync แต้มคุณสมบัติ)
+ * ติ๊กทำภารกิจรายวันเสร็จ / ยกเลิกการทำเสร็จ (Idempotent + Sync แต้มทักษะ)
  */
 export async function toggleDailyMissionCompletion(
   missionId: string,
@@ -540,7 +540,7 @@ export async function toggleDailyMissionCompletion(
             daily_mission_id: missionId,
             daily_mission_title: missionTitle,
             completion_date: dateKey,
-            quality_name: qObj?.name || "คุณสมบัติ",
+            quality_name: qObj?.name || "ทักษะ",
             quality_icon: qObj?.icon || "Star",
             points_delta: row.level,
             level_label: LEVEL_LABEL_MAP[row.level] || `+${row.level}`,
@@ -558,7 +558,7 @@ export async function toggleDailyMissionCompletion(
       }
     }
   } else {
-    // ยกเลิก: ลบ completion และ revoke แต้มคุณสมบัติของวันนั้น
+    // ยกเลิก: ลบ completion และ revoke แต้มทักษะของวันนั้น
     const [delComp, delTx] = await Promise.all([
       supabase
         .from("daily_mission_completions")

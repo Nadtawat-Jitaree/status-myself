@@ -34,7 +34,7 @@ async function getProjectDetails(id: string) {
           taskQualitiesMap[item.task_id].push({
             quality_id: item.quality_id,
             level: item.level,
-            name: (item.qualities as any)?.name || "คุณสมบัติ",
+            name: (item.qualities as any)?.name || "ทักษะ",
             icon: (item.qualities as any)?.icon || "Star",
             color: (item.qualities as any)?.color || "#6366f1",
           });
@@ -83,7 +83,7 @@ async function getProjectDetails(id: string) {
     );
   }
 
-  // ดึงรายการคุณสมบัติที่เปิดใช้งานทั้งหมดของผู้ใช้
+  // ดึงรายการทักษะที่เปิดใช้งานทั้งหมดของผู้ใช้
   let availableQualities: any[] = [];
   try {
     const { data: qData } = await supabase
