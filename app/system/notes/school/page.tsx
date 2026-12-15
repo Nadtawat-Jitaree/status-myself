@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import Notes from "../notes";
-import { getNotesPageData } from "@/app/actions/notes";
-import { requirePremiumAccess } from "@/lib/subscription";
+import { getNotesPageData } from "@/features/notes/actions/notes";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
 
 export const metadata = {
   title: "School Notes",

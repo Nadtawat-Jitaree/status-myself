@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { getProjectsPaginated } from "@/app/actions/projects";
-import { requirePremiumAccess } from "@/lib/subscription";
+import { getProjectsPaginated } from "@/features/projects/actions/projects";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
 import Image from "next/image";
 import { LoaderCircle } from "lucide-react";
-import ProjectListClient from "@/components/ProjectListClient";
-import CreateProjectForm from "@/components/CreateProjectForm";
+import ProjectListClient from "@/features/projects/components/ProjectListClient";
+import CreateProjectForm from "@/features/projects/components/CreateProjectForm";
 
 function ProjectsLoading() {
   return (

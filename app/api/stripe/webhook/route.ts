@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { stripe, PLANS } from "@/lib/stripe";
+import { stripe, PLANS } from "@/features/billing/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import Stripe from "stripe";
 
@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
   // จัดการ Event เมื่อชำระเงินสำเร็จ
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
-    const { fulfillCheckoutSession } = await import("@/lib/stripe-fulfillment");
+    const { fulfillCheckoutSession } = await import("@/features/billing/lib/stripe-fulfillment");
     await fulfillCheckoutSession(session);
   }
 

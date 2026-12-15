@@ -1,12 +1,12 @@
 ﻿"use client";
 
 import React, { useState, useRef, useTransition, useMemo, useEffect } from "react";
-import { ProfileRecord, updateProfile, uploadAvatarFile, uploadBusinessAsset } from "@/app/actions/profile";
-import { SignaturePad } from "@/components/documents/SignaturePad";
+import { ProfileRecord, updateProfile, uploadAvatarFile, uploadBusinessAsset } from "@/features/profile/actions/profile";
+import { SignaturePad } from "@/features/documents/components/documents/SignaturePad";
 import { AVATAR_PRESETS } from "@/lib/avatar-presets";
 import { QualityIconRenderer } from "@/lib/lucide-icons";
 import { AvatarDisplay } from "@/components/AvatarDisplay";
-import { optimizeImageToWebP, OptimizedImageResult } from "@/lib/image-optimizer";
+import { optimizeImageToWebP, OptimizedImageResult } from "@/features/profile/lib/image-optimizer";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";

@@ -5,9 +5,9 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { BarChart3, LayoutGrid, MessagesSquare, Lock } from "lucide-react";
-import NoteTypeModal from "./NoteTypeModal";
-import { getUserSubscriptionAction } from "@/app/actions/subscription";
-import type { SubscriptionInfo } from "@/lib/subscription-types";
+import NoteTypeModal from "@/features/notes/components/NoteTypeModal";
+import { getUserSubscriptionAction } from "@/features/billing/actions/subscription";
+import type { SubscriptionInfo } from "@/features/billing/lib/subscription-types";
 
 export function NavbarLeft() {
   const [openModalNavbar, setOpenModalNavbar] = useState(false);

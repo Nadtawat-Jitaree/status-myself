@@ -14,7 +14,7 @@ import {
   deleteCategory,
   removeNoteAttachment,
   togglePinNote,
-} from "@/app/actions/notes";
+} from "@/features/notes/actions/notes";
 import {
   getCachedNotes,
   isCacheFresh,
@@ -22,7 +22,7 @@ import {
   setCachedNotes,
   invalidateNotesCache,
   invalidateNoteQualitiesCache,
-} from "@/lib/notes-cache";
+} from "@/features/notes/lib/notes-cache";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -66,26 +66,26 @@ import {
   Filter,
   Loader2,
 } from "lucide-react";
-import ShareModal from "@/components/ShareModal";
-import { NoteFormModal } from "@/components/NoteFormModal";
-import NoteContentRenderer from "@/components/NoteContentRenderer";
-import RichNoteEditor from "@/components/RichNoteEditor";
+import ShareModal from "@/features/sharing/components/ShareModal";
+import { NoteFormModal } from "@/features/notes/components/NoteFormModal";
+import NoteContentRenderer from "@/features/notes/components/NoteContentRenderer";
+import RichNoteEditor from "@/features/notes/components/RichNoteEditor";
 import dynamic from "next/dynamic";
 
-import { DocumentAnnotationState } from "@/lib/pdf-canvas/types";
+import { DocumentAnnotationState } from "@/features/notes/lib/pdf-canvas/types";
 import {
   getCachedNoteAnnotation,
   removeCachedNote,
   cacheNoteAnnotation,
-} from "@/lib/pdf-cache-indexeddb";
+} from "@/features/notes/lib/pdf-cache-indexeddb";
 
-const PdfNoteStudio = dynamic(() => import("@/components/PdfNoteStudio"), {
+const PdfNoteStudio = dynamic(() => import("@/features/notes/components/PdfNoteStudio"), {
   ssr: false,
 });
 import {
   getQualities,
   Quality,
-} from "@/app/actions/qualities";
+} from "@/features/qualities/actions/qualities";
 
 type Category = {
   id: string;
@@ -469,6 +469,19 @@ export default function NotesPage({ noteType, initialData }: Props) {
   const [selectedSemester, setSelectedSemester] = useState<number | "all" | "none">(
     "all",
   );
+
+  const defaultCategoryYear =
+    selectedYear === "none"
+      ? null
+      : typeof selectedYear === "number"
+        ? selectedYear
+        : 1;
+  const defaultCategorySemester =
+    selectedSemester === "none"
+      ? null
+      : typeof selectedSemester === "number"
+        ? selectedSemester
+        : 1;
 
   const [modalFilterYear, setModalFilterYear] = useState<number | "all" | "none">(
     "all",
@@ -1139,6 +1152,14 @@ export default function NotesPage({ noteType, initialData }: Props) {
     setIsNoteModalOpen(true);
   };
 
+  const openCategoryManager = () => {
+    setModalFilterYear(selectedYear);
+    setModalFilterSemester(selectedSemester);
+    setNewCategoryYear(defaultCategoryYear);
+    setNewCategorySemester(defaultCategorySemester);
+    setIsCategoryModalOpen(true);
+  };
+
   const handleEditNoteClick = (note: Note) => {
     if (isNotesBusy) return;
     setEditingNote(note);
@@ -1319,8 +1340,6 @@ export default function NotesPage({ noteType, initialData }: Props) {
       setNewCategoryName("");
       setNewCategoryPic(null);
       setNewCategoryPicPreview(null);
-      setNewCategoryYear(1);
-      setNewCategorySemester(1);
       invalidateNotesCache(noteType);
       await loadCategories();
     } catch (error: unknown) {
@@ -1472,11 +1491,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
             สมุดจด PDF (ลายมือ)
           </Button> */}
           <Button
-            onClick={() => {
-              setModalFilterYear("all");
-              setModalFilterSemester("all");
-              setIsCategoryModalOpen(true);
-            }}
+            onClick={openCategoryManager}
             variant="outline"
             className="w-full sm:w-auto px-2 sm:px-4"
           >
@@ -2434,9 +2449,7 @@ export default function NotesPage({ noteType, initialData }: Props) {
                 type="button"
                 onClick={() => {
                   setIsFilterModalOpen(false);
-                  setModalFilterYear("all");
-                  setModalFilterSemester("all");
-                  setIsCategoryModalOpen(true);
+                  openCategoryManager();
                 }}
                 className="group flex flex-col items-center justify-center p-4 rounded-md border-2 border-dashed border-muted hover:border-primary/60 hover:bg-primary/5 text-muted-foreground hover:text-primary"
               >
@@ -2811,6 +2824,8 @@ export default function NotesPage({ noteType, initialData }: Props) {
         availableQualities={availableQualities}
         noteType={noteType}
         defaultCategoryId={filterCategory === "all" ? null : filterCategory}
+        selectedYear={selectedYear}
+        selectedSemester={selectedSemester}
         onSuccess={async () => {
           setIsSyncingNotes(true);
           try {

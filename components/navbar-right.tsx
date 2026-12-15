@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Button } from "./ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { LogoutButton } from "./logout-button";
-import { AvatarDisplay } from "./AvatarDisplay";
-import { getSubscriptionInfo } from "@/lib/subscription";
+import { AvatarDisplay } from "@/components/AvatarDisplay";
+import { getSubscriptionInfo } from "@/features/billing/lib/subscription";
 import { RoleBadge } from "./RoleBadge";
-import { getCachedCurrentUserProfile } from "@/lib/queries/profile";
+import { getCachedCurrentUserProfile } from "@/features/profile/queries/profile";
 
 export async function NavbarRight() {
   const supabase = await createClient();

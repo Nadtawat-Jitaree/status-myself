@@ -13,10 +13,10 @@ import {
   reorderTasks,
   updateProjectTarget,
   togglePinProject,
-} from "@/app/actions/projects";
-import { QualityPicker } from "@/components/QualityPicker";
+} from "@/features/projects/actions/projects";
+import { QualityPicker } from "@/features/qualities/components/QualityPicker";
 import { QualityIconRenderer } from "@/lib/lucide-icons";
-import { SelectedQualityInput } from "@/app/actions/qualities";
+import { SelectedQualityInput } from "@/features/qualities/actions/qualities";
 import { Button } from "@/components/ui/button";
 
 import {

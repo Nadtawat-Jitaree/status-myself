@@ -37,8 +37,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import NoteContentRenderer from "@/components/NoteContentRenderer";
-import { getSubscriptionInfo } from "@/lib/subscription";
+import NoteContentRenderer from "@/features/notes/components/NoteContentRenderer";
+import { getSubscriptionInfo } from "@/features/billing/lib/subscription";
 import Link from "next/link";
 
 const mockCategories = [

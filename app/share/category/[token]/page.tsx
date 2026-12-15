@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { getSharedCategory } from "@/app/actions/share";
+import { getSharedCategory } from "@/features/sharing/actions/share";
 import SharedCategoryView from "./SharedCategoryView";
 import Link from "next/link";
 import { Lock } from "lucide-react";

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { AvatarDisplay } from "./AvatarDisplay";
+import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { X, ExternalLink, Calendar, CheckCircle2 } from "lucide-react";
 
 export interface UserProfileData {

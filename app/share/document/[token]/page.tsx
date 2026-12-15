@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
-import { getSharedDocumentAction } from "@/app/actions/documents";
-import { SharedDocumentClient } from "@/components/documents/SharedDocumentClient";
+import { getSharedDocumentAction } from "@/features/documents/actions/documents";
+import { SharedDocumentClient } from "@/features/documents/components/documents/SharedDocumentClient";
 
 export const dynamic = "force-dynamic";
 

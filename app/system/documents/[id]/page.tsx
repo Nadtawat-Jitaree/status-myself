@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
-import { requirePremiumAccess } from "@/lib/subscription";
-import { getCurrentUserProfile } from "@/app/actions/profile";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
+import { getCurrentUserProfile } from "@/features/profile/actions/profile";
 import {
   getCustomersAction,
   getDocumentByIdAction,
   getProjectsWithTasksForDocumentsAction,
-} from "@/app/actions/documents";
-import { DocumentEditorClient } from "@/components/documents/DocumentEditorClient";
+} from "@/features/documents/actions/documents";
+import { DocumentEditorClient } from "@/features/documents/components/documents/DocumentEditorClient";
 
 export const dynamic = "force-dynamic";
 

@@ -1,9 +1,9 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
-import { requirePremiumAccess } from "@/lib/subscription";
-import { getAllDailyMissions } from "@/app/actions/daily-missions";
-import { getQualities } from "@/app/actions/qualities";
-import { DailyMissionManager } from "@/components/DailyMissionManager";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
+import { getAllDailyMissions } from "@/features/daily-quests/actions/daily-missions";
+import { getQualities } from "@/features/qualities/actions/qualities";
+import { DailyMissionManager } from "@/features/daily-quests/components/DailyMissionManager";
 
 export const metadata: Metadata = {
   title: "ภารกิจรายวัน | ระบบจัดการ",

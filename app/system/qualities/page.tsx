@@ -1,7 +1,7 @@
 import { Suspense } from "react";
-import { getQualities, getQualityTransactions } from "@/app/actions/qualities";
-import { QualityManager } from "@/components/QualityManager";
-import { requirePremiumAccess } from "@/lib/subscription";
+import { getQualities, getQualityTransactions } from "@/features/qualities/actions/qualities";
+import { QualityManager } from "@/features/qualities/components/QualityManager";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {

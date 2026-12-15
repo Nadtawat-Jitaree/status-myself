@@ -1,6 +1,6 @@
 import { Suspense } from "react";
-import { getSharedNote } from "@/app/actions/share";
-import { getUserProfile } from "@/app/actions/profile";
+import { getSharedNote } from "@/features/sharing/actions/share";
+import { getUserProfile } from "@/features/profile/actions/profile";
 import { createClient } from "@/lib/supabase/server";
 import { SharedNoteInteractions } from "./SharedNoteInteractions";
 import Link from "next/link";
@@ -12,7 +12,7 @@ import {
   Lock,
 } from "lucide-react";
 import CopyButton from "./CopyButton";
-import NoteContentRenderer from "@/components/NoteContentRenderer";
+import NoteContentRenderer from "@/features/notes/components/NoteContentRenderer";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 

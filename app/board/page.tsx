@@ -5,13 +5,13 @@ import { createClient } from "@/lib/supabase/server";
 import {
   getBoardNotes,
   getTopBoardNotes,
-} from "@/app/actions/board";
-import { getAllUserCategories } from "@/app/actions/notes";
-import { getQualities } from "@/app/actions/qualities";
-import { TopBoardSection } from "@/components/TopBoardSection";
-import { BoardNoteCard } from "@/components/BoardNoteCard";
-import { BoardFilterBar } from "@/components/BoardFilterBar";
-import { BoardPagination } from "@/components/BoardPagination";
+} from "@/features/board/actions/board";
+import { getAllUserCategories } from "@/features/notes/actions/notes";
+import { getQualities } from "@/features/qualities/actions/qualities";
+import { TopBoardSection } from "@/features/board/components/TopBoardSection";
+import { BoardNoteCard } from "@/features/board/components/BoardNoteCard";
+import { BoardFilterBar } from "@/features/board/components/BoardFilterBar";
+import { BoardPagination } from "@/features/board/components/BoardPagination";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import {

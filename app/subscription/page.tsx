@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { Metadata } from "next";
-import { getSubscriptionInfo } from "@/lib/subscription";
+import { getSubscriptionInfo } from "@/features/billing/lib/subscription";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { SubscriptionClient } from "./SubscriptionClient";

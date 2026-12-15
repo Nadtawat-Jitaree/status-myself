@@ -1,7 +1,7 @@
 import { Metadata } from 'next'
 import { Suspense } from 'react'
-import CalendarClient from '@/components/calendar/CalendarClient'
-import { requirePremiumAccess } from '@/lib/subscription'
+import CalendarClient from '@/features/calendar/components/calendar/CalendarClient'
+import { requirePremiumAccess } from '@/features/billing/lib/subscription'
 
 export const metadata: Metadata = {
   title: 'ปฏิทิน & บันทึกรายวัน | Note & Calendar',

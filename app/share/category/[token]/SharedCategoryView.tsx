@@ -19,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import NoteContentRenderer from "@/components/NoteContentRenderer";
+import NoteContentRenderer from "@/features/notes/components/NoteContentRenderer";
 import { Footer } from "@/components/footer";
 
 interface SharedCategoryViewProps {

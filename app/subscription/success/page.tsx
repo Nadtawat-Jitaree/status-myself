@@ -10,8 +10,8 @@ import {
 } from "lucide-react";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
-import { stripe } from "@/lib/stripe";
-import { fulfillCheckoutSession } from "@/lib/stripe-fulfillment";
+import { stripe } from "@/features/billing/lib/stripe";
+import { fulfillCheckoutSession } from "@/features/billing/lib/stripe-fulfillment";
 import { CleanSessionUrl } from "./CleanSessionUrl";
 
 interface SuccessPageProps {

@@ -1,6 +1,6 @@
-import { requirePremiumAccess } from "@/lib/subscription";
-import { getDocumentsAction } from "@/app/actions/documents";
-import { DocumentListClient } from "@/components/documents/DocumentListClient";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
+import { getDocumentsAction } from "@/features/documents/actions/documents";
+import { DocumentListClient } from "@/features/documents/components/documents/DocumentListClient";
 
 export const dynamic = "force-dynamic";
 

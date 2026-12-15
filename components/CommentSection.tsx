@@ -6,9 +6,9 @@ import {
   getNoteComments,
   addNoteComment,
   deleteNoteComment,
-} from "@/app/actions/board";
-import { AvatarDisplay } from "./AvatarDisplay";
-import { UserProfileModal, UserProfileData } from "./UserProfileModal";
+} from "@/features/board/actions/board";
+import { AvatarDisplay } from "@/components/AvatarDisplay";
+import { UserProfileModal, UserProfileData } from "@/components/UserProfileModal";
 import { Send, Trash2, MessageCircle, CornerDownRight } from "lucide-react";
 import Swal from "@/lib/swal";
 import { useRouter } from "next/navigation";

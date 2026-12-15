@@ -1,7 +1,7 @@
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
-import { DailyMissionsProvider } from "@/components/DailyMissionsProvider";
-import { FloatingDailyChecklist } from "@/components/FloatingDailyChecklist";
+import { DailyMissionsProvider } from "@/features/daily-quests/components/DailyMissionsProvider";
+import { FloatingDailyChecklist } from "@/features/daily-quests/components/FloatingDailyChecklist";
 
 export default function ProtectedLayout({
   children,

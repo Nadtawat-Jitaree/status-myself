@@ -3,8 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { hasEnvVars } from "@/lib/utils";
-import { requirePremiumAccess } from "@/lib/subscription";
-import DashboardCharts from "@/components/DashboardCharts";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
+import DashboardCharts from "@/features/dashboard/components/DashboardCharts";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -128,7 +128,7 @@ async function DashboardData() {
   }
 
   // ดึงข้อมูลพร้อมกันแบบ Parallel โดยแยกโน้ตล่าสุด 5 รายการ และดึงเฉพาะฟิลด์ที่จำเป็นสำหรับการนับสถิติเพื่อลด Payload
-  const [recentNotesRes, notesStatsRes, categoriesRes, projectsRes, profileRes] = await Promise.all([
+  const [recentNotesRes, notesStats, categories, projectsRes, profileRes] = await Promise.all([
     // 1. ดึงโน้ตล่าสุดเพียง 5 รายการสำหรับแสดงผลใน Recent Notes
     supabase
       .from("notes")
@@ -141,16 +141,46 @@ async function DashboardData() {
       .limit(5),
 
     // 2. ดึงเฉพาะ category_id และ status สำหรับนำมาคำนวณสถิติและกราฟ (ไม่ดึง content, file_path หรือ relations ซ้อน)
-    supabase
-      .from("notes")
-      .select("status, category_id")
-      .eq("user_id", user.id),
+    (async () => {
+      const rows: { status: string | null; category_id: string | null }[] = [];
+      const pageSize = 1000;
+
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("notes")
+          .select("status, category_id")
+          .eq("user_id", user.id)
+          .order("id", { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) return null;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+      }
+
+      return rows;
+    })(),
 
     // 3. หมวดหมู่ทั้งหมดของผู้ใช้
-    supabase
-      .from("note_categories")
-      .select("id, name, note_type")
-      .eq("user_id", user.id),
+    (async () => {
+      const rows: { id: string; name: string; note_type: string }[] = [];
+      const pageSize = 1000;
+
+      for (let from = 0; ; from += pageSize) {
+        const { data, error } = await supabase
+          .from("note_categories")
+          .select("id, name, note_type")
+          .eq("user_id", user.id)
+          .order("id", { ascending: true })
+          .range(from, from + pageSize - 1);
+
+        if (error) return null;
+        rows.push(...(data || []));
+        if (!data || data.length < pageSize) break;
+      }
+
+      return rows;
+    })(),
 
     // 4. โปรเจกต์ของผู้ใช้ (เรียงปักหมุดขึ้นก่อน)
     supabase
@@ -171,8 +201,8 @@ async function DashboardData() {
   ]);
 
   const recentNotes = recentNotesRes.data || [];
-  const notesMeta = notesStatsRes.data || [];
-  const categories = categoriesRes.data || [];
+  const notesMeta = notesStats || [];
+  const allCategories = categories || [];
   let projects: any[] = projectsRes.data || [];
   // Fallback กรณียังไม่ได้รัน SQL เพิ่มคอลัมน์ is_pinned ในตาราง projects
   if (projectsRes.error && projectsRes.error.message.includes("is_pinned")) {
@@ -189,7 +219,7 @@ async function DashboardData() {
 
   // Map หมวดหมู่แบบ O(1) Lookup
   const categoryMap = new Map<string, { id: string; name: string; note_type: string }>();
-  categories.forEach((c) => {
+  allCategories.forEach((c) => {
     categoryMap.set(c.id, c);
   });
 
@@ -209,11 +239,14 @@ async function DashboardData() {
   const categoryCounts: Record<string, number> = {};
   let normalNotesCount = 0;
   let schoolNotesCount = 0;
+  let otherStatusCount = 0;
 
   notesMeta.forEach((note) => {
-    const status = note.status || "ทั่วไป";
+    const status = note.status === "normal" ? "ทั่วไป" : note.status || "ทั่วไป";
     if (status in statusCounts) {
       statusCounts[status as keyof typeof statusCounts]++;
+    } else {
+      otherStatusCount++;
     }
 
     const catData = note.category_id ? categoryMap.get(note.category_id) : undefined;
@@ -239,9 +272,12 @@ async function DashboardData() {
     { name: "งานค้าง", value: statusCounts["งานค้าง"], color: "#f59e0b" },
     { name: "สำคัญ", value: statusCounts["สำคัญ"], color: "#ef4444" },
     { name: "ทั่วไป", value: statusCounts["ทั่วไป"], color: "#6366f1" },
+    ...(otherStatusCount > 0
+      ? [{ name: "สถานะอื่นๆ", value: otherStatusCount, color: "#94a3b8" }]
+      : []),
   ];
 
-  // กราฟแท่ง Top 5 หมวดหมู่
+  // กราฟแท่งแสดง 5 หมวดหมู่ที่มีโน้ตมากที่สุด
   const categoryChartData = Object.entries(categoryCounts)
     .map(([name, count]) => ({ name, count }))
     .sort((a, b) => b.count - a.count)

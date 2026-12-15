@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Image from "next/image";
-import NoteTypeModal from "./NoteTypeModal";
+import NoteTypeModal from "@/features/notes/components/NoteTypeModal";
 
 export default function NoteCard() {
   const [openModal, setOpenModal] = useState(false);

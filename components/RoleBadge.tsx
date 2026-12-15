@@ -14,7 +14,7 @@ import {
   ChevronRight,
   X,
 } from "lucide-react";
-import { SubscriptionInfo, ROLE_PERMISSIONS } from "@/lib/subscription-types";
+import { SubscriptionInfo, ROLE_PERMISSIONS } from "@/features/billing/lib/subscription-types";
 
 interface RoleBadgeProps {
   subscription: SubscriptionInfo;

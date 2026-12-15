@@ -1,11 +1,11 @@
-import { requirePremiumAccess } from "@/lib/subscription";
-import { getCurrentUserProfile } from "@/app/actions/profile";
+import { requirePremiumAccess } from "@/features/billing/lib/subscription";
+import { getCurrentUserProfile } from "@/features/profile/actions/profile";
 import {
   getCustomersAction,
   getProjectsWithTasksForDocumentsAction,
-} from "@/app/actions/documents";
-import { DocumentEditorClient } from "@/components/documents/DocumentEditorClient";
-import type { DocumentType } from "@/lib/documents/types";
+} from "@/features/documents/actions/documents";
+import { DocumentEditorClient } from "@/features/documents/components/documents/DocumentEditorClient";
+import type { DocumentType } from "@/features/documents/lib/documents/types";
 
 export const dynamic = "force-dynamic";
 

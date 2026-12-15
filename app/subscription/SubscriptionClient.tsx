@@ -17,7 +17,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 import Swal from "@/lib/swal";
-import type { SubscriptionInfo } from "@/lib/subscription-types";
+import type { SubscriptionInfo } from "@/features/billing/lib/subscription-types";
 
 interface SubscriptionClientProps {
   subscription: SubscriptionInfo | null;

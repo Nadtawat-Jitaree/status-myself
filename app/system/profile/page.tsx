@@ -1,6 +1,6 @@
 import { Metadata } from "next";
 import { Suspense } from "react";
-import { getCurrentUserProfile } from "@/app/actions/profile";
+import { getCurrentUserProfile } from "@/features/profile/actions/profile";
 import { ProfileFormClient } from "./ProfileFormClient";
 import { redirect } from "next/navigation";
 

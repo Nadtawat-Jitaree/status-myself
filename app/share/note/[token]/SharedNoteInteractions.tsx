@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { AvatarDisplay } from "@/components/AvatarDisplay";
 import { UserProfileModal, UserProfileData } from "@/components/UserProfileModal";
-import { ReactionButtons } from "@/components/ReactionButtons";
+import { ReactionButtons } from "@/features/board/components/ReactionButtons";
 import { CommentSection } from "@/components/CommentSection";
 import Link from "next/link";
 import { MessagesSquare, Share2, ArrowLeft, ExternalLink } from "lucide-react";
