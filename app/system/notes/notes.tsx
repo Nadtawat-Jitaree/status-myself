@@ -24,6 +24,7 @@ import {
   invalidateNoteQualitiesCache,
 } from "@/features/notes/lib/notes-cache";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/Pagination";
 import { Input } from "@/components/ui/input";
 import {
   Card,
@@ -2185,31 +2186,12 @@ export default function NotesPage({ noteType, initialData }: Props) {
           )}
         </div>
 
-        {totalPages > 1 && (
-          <div className="flex flex-wrap justify-center items-center gap-2 sm:gap-4 mt-6">
-            <Button
-              variant="outline"
-              onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-              disabled={currentPage === 1 || isNotesBusy}
-              className="px-3 sm:px-4"
-            >
-              ก่อนหน้า
-            </Button>
-            <span className="text-xs sm:text-sm font-medium text-slate-600 order-first w-full text-center sm:order-none sm:w-auto">
-              หน้า {currentPage} จาก {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              onClick={() =>
-                setCurrentPage((prev) => Math.min(prev + 1, totalPages))
-              }
-              disabled={currentPage === totalPages || isNotesBusy}
-              className="px-3 sm:px-4"
-            >
-              ถัดไป
-            </Button>
-          </div>
-        )}
+        <Pagination
+          currentPage={currentPage}
+          totalPages={totalPages}
+          onPageChange={setCurrentPage}
+          disabled={isNotesBusy}
+        />
       </div>
 
       {isFilterModalOpen && (

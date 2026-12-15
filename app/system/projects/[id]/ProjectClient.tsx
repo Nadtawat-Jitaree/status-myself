@@ -64,6 +64,9 @@ import {
 } from "@hello-pangea/dnd";
 
 import Swal from "@/lib/swal";
+import { Pagination } from "@/components/Pagination";
+
+const TASKS_PER_PAGE = 9;
 
 export default function ProjectClient({
   project,
@@ -95,6 +98,11 @@ export default function ProjectClient({
   const [filterStatus, setFilterStatus] = useState<
     "all" | "todo" | "in_progress" | "done"
   >("all");
+  const [currentTaskPage, setCurrentTaskPage] = useState(1);
+
+  useEffect(() => {
+    setCurrentTaskPage(1);
+  }, [filterStatus, sortBy]);
 
   // Project Target States (derive progress directly from tasks done)
   const [targetCount, setTargetCount] = useState<number | null>(
@@ -256,6 +264,17 @@ export default function ProjectClient({
     return list;
   }, [tasks, filterStatus, sortBy]);
 
+  const totalTaskPages = Math.ceil(processedTasks.length / TASKS_PER_PAGE);
+  const taskPageStart = (currentTaskPage - 1) * TASKS_PER_PAGE;
+  const visibleTasks = processedTasks.slice(
+    taskPageStart,
+    taskPageStart + TASKS_PER_PAGE,
+  );
+
+  useEffect(() => {
+    setCurrentTaskPage((page) => Math.min(page, Math.max(1, totalTaskPages)));
+  }, [totalTaskPages]);
+
   const handleCreateTask = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (isSyncingNewTask) return;
@@ -268,6 +287,7 @@ export default function ProjectClient({
     setIsAddingTask(true);
     try {
       const created = await createTask(project.id, formData, newTaskQualities);
+      setCurrentTaskPage(1);
       const alreadySynced =
         !created?.id ||
         (project.tasks || []).some((t: any) => t.id === created.id);
@@ -623,8 +643,8 @@ export default function ProjectClient({
   const handleDragEnd = async (result: DropResult) => {
     if (isSyncingNewTask) return;
     if (!result.destination) return;
-    const sourceIndex = result.source.index;
-    const destIndex = result.destination.index;
+    const sourceIndex = taskPageStart + result.source.index;
+    const destIndex = taskPageStart + result.destination.index;
     if (sourceIndex === destIndex) return;
 
     const reordered = Array.from(tasks);
@@ -1605,7 +1625,7 @@ export default function ProjectClient({
                   {...provided.droppableProps}
                   className="space-y-3"
                 >
-                  {processedTasks.map((task: any, index: number) => {
+                  {visibleTasks.map((task: any, index: number) => {
                     const isDragEnabled =
                       sortBy === "custom" &&
                       filterStatus === "all" &&
@@ -1666,7 +1686,7 @@ export default function ProjectClient({
                                   {isStatusUpdating ? (
                                     <Loader2 className="w-4 h-4 animate-spin text-current" />
                                   ) : (
-                                    index + 1
+                                    taskPageStart + index + 1
                                   )}
                                 </div>
 
@@ -1925,14 +1945,14 @@ export default function ProjectClient({
           </DragDropContext>
         ) : (
           <div className="space-y-3">
-            {processedTasks.map((task: any, index: number) => (
+            {visibleTasks.map((task: any, index: number) => (
               <div
                 key={task.id}
                 className={`rounded-2xl border p-4 ${getTaskStyle(task.status)}`}
               >
                 <div className="flex items-center gap-3">
                   <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center font-bold text-xs">
-                    {index + 1}
+                    {taskPageStart + index + 1}
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="font-semibold">{task.title}</span>
@@ -1947,6 +1967,12 @@ export default function ProjectClient({
             ))}
           </div>
         )}
+        <Pagination
+          currentPage={currentTaskPage}
+          totalPages={totalTaskPages}
+          onPageChange={setCurrentTaskPage}
+          disabled={isSyncingNewTask}
+        />
         </div>
       </section>
 

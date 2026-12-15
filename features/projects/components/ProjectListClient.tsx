@@ -10,10 +10,6 @@ import {
   CheckCircle2,
   Layers,
   Target,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsLeft,
-  ChevronsRight,
   Loader2,
   FolderOpen,
   Pin,
@@ -28,6 +24,7 @@ import {
 import type { PaginationData } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/Pagination";
 
 type StatusFilter = "all" | "in_progress" | "completed" | "empty";
 
@@ -41,133 +38,13 @@ function ProjectPagination({
   onPageChange: (page: number) => void;
   isPending: boolean;
 }) {
-  const {
-    currentPage,
-    totalPages,
-    hasPrevPage,
-    hasNextPage,
-    prevPage,
-    nextPage,
-    startIndex,
-    endIndex,
-    totalCount,
-    items,
-  } = pagination;
-
-  if (totalPages <= 1) return null;
-
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-8 pt-6 border-t border-border/60">
-      {/* รายละเอียดจำนวนรายการ */}
-      <p className="text-xs text-muted-foreground font-medium order-2 sm:order-1">
-        แสดง{" "}
-        <span className="font-semibold text-foreground">{startIndex}</span>
-        {" – "}
-        <span className="font-semibold text-foreground">{endIndex}</span>{" "}
-        จากทั้งหมด{" "}
-        <span className="font-semibold text-foreground">{totalCount}</span>{" "}
-        โปรเจกต์
-      </p>
-
-      {/* Navigation Controls */}
-      <nav
-        aria-label="Project Pagination"
-        className={cn(
-          "flex items-center gap-1.5 order-1 sm:order-2",
-          isPending && "opacity-60 pointer-events-none"
-        )}
-      >
-        {/* First Page */}
-        {totalPages > 5 && (
-          <button
-            onClick={() => onPageChange(1)}
-            disabled={!hasPrevPage || isPending}
-            aria-label="หน้าแรก"
-            className={cn(
-              "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 hidden sm:flex items-center justify-center",
-              !hasPrevPage && "opacity-30 pointer-events-none"
-            )}
-          >
-            <ChevronsLeft className="w-4 h-4" />
-          </button>
-        )}
-
-        {/* Prev */}
-        <button
-          onClick={() => onPageChange(prevPage || 1)}
-          disabled={!hasPrevPage || isPending}
-          aria-label="หน้าก่อนหน้า"
-          className={cn(
-            "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 flex items-center justify-center",
-            !hasPrevPage && "opacity-30 pointer-events-none"
-          )}
-        >
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-
-        {/* Page Pills */}
-        <div className="flex items-center gap-1">
-          {items.map((item) => {
-            if (item.type === "ellipsis") {
-              return (
-                <span
-                  key={item.key}
-                  className="w-8 h-9 flex items-center justify-center text-muted-foreground text-xs select-none"
-                >
-                  •••
-                </span>
-              );
-            }
-            const pageNum = item.page!;
-            const isActive = currentPage === pageNum;
-            return (
-              <button
-                key={item.key}
-                onClick={() => onPageChange(pageNum)}
-                disabled={isActive || isPending}
-                aria-current={isActive ? "page" : undefined}
-                className={cn(
-                  "min-w-9 h-9 px-2 flex items-center justify-center rounded-md text-xs font-semibold transition-colors duration-150",
-                  isActive
-                    ? "bg-primary text-primary-foreground shadow-sm scale-105 pointer-events-none"
-                    : "bg-background border border-border text-foreground hover:bg-muted/60 hover:border-primary/40 active:scale-95"
-                )}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Next */}
-        <button
-          onClick={() => onPageChange(nextPage || totalPages)}
-          disabled={!hasNextPage || isPending}
-          aria-label="หน้าถัดไป"
-          className={cn(
-            "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 flex items-center justify-center",
-            !hasNextPage && "opacity-30 pointer-events-none"
-          )}
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-
-        {/* Last Page */}
-        {totalPages > 5 && (
-          <button
-            onClick={() => onPageChange(totalPages)}
-            disabled={!hasNextPage || isPending}
-            aria-label="หน้าสุดท้าย"
-            className={cn(
-              "p-2 rounded-md border border-border bg-background text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors duration-150 hidden sm:flex items-center justify-center",
-              !hasNextPage && "opacity-30 pointer-events-none"
-            )}
-          >
-            <ChevronsRight className="w-4 h-4" />
-          </button>
-        )}
-      </nav>
-    </div>
+    <Pagination
+      currentPage={pagination.currentPage}
+      totalPages={pagination.totalPages}
+      onPageChange={onPageChange}
+      disabled={isPending}
+    />
   );
 }
 

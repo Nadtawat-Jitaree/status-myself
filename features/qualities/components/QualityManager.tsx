@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import Image from "next/image";
 import {
   Quality,
@@ -12,6 +12,7 @@ import {
 import { QualityIconRenderer } from "@/lib/lucide-icons";
 import { QualityFormModal } from "./QualityFormModal";
 import { QualityExportModal } from "./QualityExportModal";
+import { Pagination } from "@/components/Pagination";
 import {
   Plus,
   Pencil,
@@ -48,6 +49,8 @@ import {
   getPointsToNextRank,
 } from "@/lib/adventurer-ranks";
 
+const ITEMS_PER_PAGE = 6;
+
 interface QualityManagerProps {
   initialQualities: Quality[];
   initialTransactions: QualityTransaction[];
@@ -67,6 +70,7 @@ export function QualityManager({
   const [activeTab, setActiveTab] = useState<"qualities" | "tech_cards" | "transactions">(
     "qualities"
   );
+  const [currentPage, setCurrentPage] = useState(1);
 
   // คำนวณแต้มรวมทั้งหมด
   const totalPoints = qualities.reduce((acc, q) => acc + (q.points || 0), 0);
@@ -74,6 +78,27 @@ export function QualityManager({
   const nextAdventurerRank = getNextAdventurerRank(totalPoints);
   const rankProgress = getAdventurerRankProgress(totalPoints);
   const pointsToNextRank = getPointsToNextRank(totalPoints);
+
+  const currentListLength =
+    activeTab === "transactions" ? transactions.length : qualities.length;
+  const totalPages = Math.ceil(currentListLength / ITEMS_PER_PAGE);
+  const pageStartIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const paginatedQualities = qualities.slice(
+    pageStartIndex,
+    pageStartIndex + ITEMS_PER_PAGE,
+  );
+  const paginatedTransactions = transactions.slice(
+    pageStartIndex,
+    pageStartIndex + ITEMS_PER_PAGE,
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab]);
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, Math.max(1, totalPages)));
+  }, [totalPages]);
 
   // คำนวณ Telemetry Stats ของแต่ละ Quality จาก Transactions
   const qualityStatsMap = useMemo(() => {
@@ -137,6 +162,7 @@ export function QualityManager({
         const res = await createQuality(data);
         if (res.data) {
           setQualities((prev) => [res.data as Quality, ...prev]);
+          setCurrentPage(1);
         }
         Swal.fire({
           icon: "success",
@@ -532,7 +558,7 @@ export function QualityManager({
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
-              {qualities.map((item) => (
+              {paginatedQualities.map((item) => (
                 <div
                   key={item.id}
                   className="bg-card rounded-2xl p-4 border border-border transition-colors hover:border-foreground/20 flex flex-col justify-between"
@@ -642,7 +668,7 @@ export function QualityManager({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {qualities.map((item, index) => {
+              {paginatedQualities.map((item, index) => {
                 const lvl = getLevelInfo(item.points);
                 const progress = getLevelProgress(item.points);
                 const toNext = getPointsToNextLevel(item.points);
@@ -679,7 +705,7 @@ export function QualityManager({
                             className="w-1.5 h-1.5 rounded-full inline-block"
                             style={{ backgroundColor: item.color || "#2563eb" }}
                           />
-                          SYS.ATTR // {String(index + 1).padStart(2, "0")}
+                          SYS.ATTR // {String(pageStartIndex + index + 1).padStart(2, "0")}
                         </span>
                         <span className="font-semibold text-foreground">
                           TIER-{lvl.level}
@@ -848,7 +874,7 @@ export function QualityManager({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
-                  {transactions.map((tx) => (
+                  {paginatedTransactions.map((tx) => (
                     <tr
                       key={tx.id}
                       className="hover:bg-muted/20 transition-colors"
@@ -917,6 +943,12 @@ export function QualityManager({
           )}
         </div>
       )}
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Modal จัดการทักษะ */}
       <QualityFormModal

@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import Image from "next/image";
 import Swal from "@/lib/swal";
 import {
@@ -31,6 +31,7 @@ import { QualityIconRenderer } from "@/lib/lucide-icons";
 import { useDailyMissions } from "./DailyMissionsProvider";
 import { DailyMissionFormModal } from "./DailyMissionFormModal";
 import { Button } from "@/components/ui/button";
+import { Pagination } from "@/components/Pagination";
 
 interface DailyMissionManagerProps {
   initialMissions: DailyMission[];
@@ -51,6 +52,7 @@ const DAY_LABELS: Record<number, string> = {
 };
 
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
+const ITEMS_PER_PAGE = 6;
 
 function formatScheduleLabel(mission: DailyMission): string {
   if (mission.schedule_type === "daily") return "ทุกวัน";
@@ -77,6 +79,7 @@ export function DailyMissionManager({
 
   const [missions, setMissions] = useState<DailyMission[]>(initialMissions);
   const [filter, setFilter] = useState<FilterTab>("all");
+  const [currentPage, setCurrentPage] = useState(1);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingMission, setEditingMission] = useState<DailyMission | null>(null);
 
@@ -157,6 +160,27 @@ export function DailyMissionManager({
     [filteredMissions]
   );
 
+  const totalPages = Math.ceil(filteredMissions.length / ITEMS_PER_PAGE);
+  const pageStartIndex = (currentPage - 1) * ITEMS_PER_PAGE;
+  const visibleMissions = filteredMissions.slice(
+    pageStartIndex,
+    pageStartIndex + ITEMS_PER_PAGE,
+  );
+  const visibleMainMissions = visibleMissions.filter(
+    (mission) => mission.mission_type !== "side",
+  );
+  const visibleSideMissions = visibleMissions.filter(
+    (mission) => mission.mission_type === "side",
+  );
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filter]);
+
+  useEffect(() => {
+    setCurrentPage((page) => Math.min(page, Math.max(1, totalPages)));
+  }, [totalPages]);
+
   const mainProgressPercent =
     mainTodayMissions.length > 0
       ? Math.round((mainCompletedTodayCount / mainTodayMissions.length) * 100)
@@ -191,6 +215,7 @@ export function DailyMissionManager({
       await createDailyMission(payload);
     }
     await reloadAll();
+    setCurrentPage(1);
   };
 
   const handleToggleActive = async (mission: DailyMission) => {
@@ -603,7 +628,7 @@ export function DailyMissionManager({
 
           return (
             <div className="space-y-6">
-              {filteredMainMissions.length > 0 && (
+              {visibleMainMissions.length > 0 && (
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
@@ -616,12 +641,12 @@ export function DailyMissionManager({
                     </div>
                   </div>
                   <div className="space-y-2.5">
-                    {filteredMainMissions.map(renderMissionCard)}
+                    {visibleMainMissions.map(renderMissionCard)}
                   </div>
                 </section>
               )}
 
-              {filteredSideMissions.length > 0 && (
+              {visibleSideMissions.length > 0 && (
                 <section className="space-y-2.5">
                   <div className="flex items-center justify-between px-1">
                     <div className="flex items-center gap-2">
@@ -634,7 +659,7 @@ export function DailyMissionManager({
                     </div>
                   </div>
                   <div className="space-y-2.5">
-                    {filteredSideMissions.map(renderMissionCard)}
+                    {visibleSideMissions.map(renderMissionCard)}
                   </div>
                 </section>
               )}
@@ -642,6 +667,12 @@ export function DailyMissionManager({
           );
         })()
       )}
+
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        onPageChange={setCurrentPage}
+      />
 
       {/* Modal เพิ่ม/แก้ไขภารกิจ */}
       <DailyMissionFormModal
