@@ -33,7 +33,13 @@ export function QualityPicker({
     return map;
   }, [value]);
 
-  if (!qualities || qualities.length === 0) {
+  // เรียงลำดับทักษะตามคะแนนแต้ม (points) จากมากไปน้อย
+  const sortedQualities = useMemo(() => {
+    if (!qualities) return [];
+    return [...qualities].sort((a, b) => (b.points || 0) - (a.points || 0));
+  }, [qualities]);
+
+  if (sortedQualities.length === 0) {
     return null;
   }
 
@@ -79,7 +85,7 @@ export function QualityPicker({
 
       {isLoading ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {qualities.slice(0, 4).map((q) => (
+          {sortedQualities.slice(0, 4).map((q) => (
             <div
               key={q.id}
               className="p-2.5 rounded-xl border border-border/60 bg-muted/20 animate-pulse flex items-center gap-2 h-[46px]"
@@ -95,7 +101,7 @@ export function QualityPicker({
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {qualities.map((q) => {
+          {sortedQualities.map((q) => {
             const checked = selectedMap.has(q.id);
             const currentLevel = selectedMap.get(q.id) ?? 1;
 
